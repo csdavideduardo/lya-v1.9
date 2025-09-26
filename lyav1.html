@@ -1,0 +1,3245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Control LYA</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-bg: #f9f9f9; --sidebar-bg: #2a2a2a; --sidebar-text: #cccccc; --sidebar-text-hover: #ffffff;
+            --sidebar-active: #f19908; --main-text: #333; --secondary-text: #6c757d; --card-bg: #ffffff;
+            --shadow: 0 4px 12px rgba(241, 153, 8, 0.15);
+        }
+        html, body { height: 100%; margin: 0; overflow: hidden; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: var(--primary-bg); color: var(--main-text); }
+        .dashboard-container { display: flex; width: 100%; height: 100%; }
+        .sidebar { width: 260px; background-color: var(--sidebar-bg); color: var(--sidebar-text); display: flex; flex-direction: column; padding: 20px 0; flex-shrink: 0; }
+        .sidebar-header { padding: 0 25px; margin-bottom: 30px; }
+        .logo { font-size: 28px; font-weight: bold; color: var(--sidebar-text-hover); text-decoration: none; display: flex; align-items: center; gap: 10px; }
+        .logo-img { width: 40px; height: 40px; }
+        .sidebar-nav { display: flex; flex-direction: column; }
+        .nav-item { display: flex; align-items: center; padding: 15px 25px; color: var(--sidebar-text); text-decoration: none; cursor: pointer; }
+        .nav-item i { font-size: 20px; width: 30px; margin-right: 15px; }
+        .nav-item:hover { background-color: #444444; color: var(--sidebar-text-hover); }
+        .nav-item.active { background-color: var(--sidebar-active); color: var(--sidebar-text-hover); border-left: 4px solid var(--sidebar-text-hover); padding-left: 21px; }
+        
+        .main-content { flex-grow: 1; padding: 40px; display: flex; flex-direction: column; min-width: 0; }
+        .main-header { margin-bottom: 20px; flex-shrink: 0; }
+        .main-header h1 { font-size: 32px; margin: 0 0 10px 0; }
+        .main-header p { font-size: 18px; color: var(--secondary-text); margin: 0; }
+        
+        .content-area { flex-grow: 1; background-color: var(--card-bg); border-radius: 8px; box-shadow: var(--shadow); display: flex; flex-direction: column; min-height: 0; }
+        #chat-views-container { display: flex; flex-direction: column; flex-grow: 1; min-height: 0; }
+        #inbox-view, #sales-view, #intents-view { display: flex; flex-direction: column; flex-grow: 1; min-height: 0; }
+
+        
+        .view-switcher { display: flex; gap: 5px; background-color: #f4f2f7; border-radius: 8px; padding: 5px; margin: 30px 30px 0 30px; flex-shrink: 0; }
+        .view-btn { flex-grow: 1; padding: 10px; border: none; background-color: transparent; font-size: 14px; font-weight: 500; color: var(--secondary-text); border-radius: 6px; cursor: pointer; }
+        .view-btn.active { background-color: var(--card-bg); color: var(--sidebar-active); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        
+        .chat-filters { display: flex; gap: 10px; margin: 20px 30px 0 30px; flex-shrink: 0; }
+        .filter-btn { background-color: #f4f2f7; color: var(--secondary-text); border: none; padding: 8px 16px; font-size: 14px; font-weight: 500; border-radius: 20px; cursor: pointer; }
+        .filter-btn.active { background-color: var(--sidebar-active); color: white; }
+        
+        .chat-list { list-style: none; padding: 20px 30px 30px 30px; margin: 0; flex-grow: 1; overflow-y: auto; }
+        .chat-item { display: flex; align-items: center; padding: 15px 10px; border-bottom: 1px solid #f0f2f5; cursor: pointer; }
+        .chat-item:hover { background-color: #fff8eb; }
+        .profile-pic { width: 50px; height: 50px; border-radius: 50%; margin-right: 15px; flex-shrink: 0; object-fit: cover; }
+        .chat-details { flex-grow: 1; overflow: hidden; }
+        .chat-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+        .chat-message { font-size: 14px; color: var(--secondary-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .channel-icon { font-size: 18px; color: #E1306C; }
+
+        .kanban-board { display: flex; gap: 20px; padding: 20px; overflow-x: auto; flex-grow: 1; }
+        .kanban-column { width: 300px; flex-shrink: 0; background-color: #f4f2f7; border-radius: 8px; display: flex; flex-direction: column; max-height: 100%; }
+        .kanban-column-header { padding: 15px; font-weight: bold; border-bottom: 2px solid #e0e0e0; flex-shrink: 0; }
+        .kanban-cards-container { padding: 10px; flex-grow: 1; overflow-y: auto; min-height: 100px; }
+        .kanban-card { background-color: #ffffff; border-radius: 6px; padding: 15px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); cursor: grab; display: flex; align-items: center; gap: 10px; }
+        .kanban-card:active { cursor: grabbing; }
+        .kanban-column.drag-over { background-color: #e6f7ff; }
+        .kanban-card .profile-pic { width: 30px; height: 30px; }
+        
+        .conversation-main { flex-grow: 1; display: flex; flex-direction: column; min-width: 0; }
+        .conversation-header { display: flex; align-items: center; padding-bottom: 15px; margin-bottom:15px; border-bottom: 1px solid #eee; flex-shrink: 0; }
+        .back-btn { background: none; border: none; font-size: 20px; color: var(--secondary-text); cursor: pointer; margin-right: 15px; }
+        .conversation-messages { flex-grow: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 12px; }
+        .conversation-input-area { position: relative; margin-top: 15px; flex-shrink: 0; }
+        .conversation-input { display: flex; align-items: center; gap: 5px; border: 1px solid #ddd; border-radius: 25px; padding: 5px 10px; }
+        .message-input { flex-grow: 1; border: none; background-color: transparent; padding: 10px 5px; font-size: 15px; font-family: inherit; resize: none; overflow-y: hidden; outline: none; }
+        .send-btn, .input-action-btn { background-color: transparent; color: var(--secondary-text); border: none; border-radius: 50%; width: 40px; height: 40px; font-size: 18px; cursor: pointer; flex-shrink: 0; }
+        .send-btn { background-color: var(--sidebar-active); color: white; }
+        .emoji-panel, .saved-replies-panel { position: absolute; bottom: calc(100% + 5px); left: 0; background-color: var(--card-bg); border-radius: 8px; box-shadow: var(--shadow); padding: 10px; z-index: 10; }
+        .emoji-panel { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; width: 250px; }
+        .emoji-item { cursor: pointer; font-size: 22px; text-align: center; }
+        .saved-replies-panel { width: 300px; }
+        .reply-list { list-style: none; padding: 0; margin: 0; }
+        .reply-item { padding: 10px; cursor: pointer; }
+        
+        /* REEMPLAZA los estilos de .tracking-list y .tracking-item con esto */
+.tracking-panel h4 {
+    text-align: center;
+    margin: 0 0 20px 0;
+    color: var(--secondary-text);
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+.tracking-list { list-style: none; padding: 0; margin: 0; position: relative; }
+.tracking-list::before {
+    content: ''; position: absolute; left: 50%; top: 18px; bottom: 18px;
+    width: 2px; background-color: #e0e0e0; transform: translateX(-50%); z-index: 0;
+}
+.tracking-item { margin-bottom: 25px; position: relative; cursor: pointer; }
+.tracking-icon {
+    width: 36px; height: 36px; border-radius: 50%; background-color: #e0e0e0;
+    border: 4px solid var(--primary-bg); z-index: 1; position: relative;
+    display: flex; align-items: center; justify-content: center; font-size: 16px; color: #aaa;
+    transition: all 0.3s ease;
+}
+.tracking-item.completed .tracking-icon,
+.tracking-item.current .tracking-icon { background-color: var(--sidebar-active); color: white; }
+.tracking-item.current .tracking-icon { transform: scale(1.2); }
+
+/* Tooltip para el tracking */
+.tracking-item:hover::after {
+    content: attr(data-stage-name);
+    position: absolute;
+    right: 120%; /* Muestra el tooltip a la izquierda del icono */
+    top: 50%;
+    transform: translateY(-50%);
+    background-color: #333;
+    color: white;
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 14px;
+    white-space: nowrap;
+    z-index: 100;
+}
+
+        .message { max-width: 75%; padding: 10px 15px; border-radius: 18px; line-height: 1.4; word-wrap: break-word; white-space: pre-wrap; }
+        .message.received { background-color: #f0f2f5; align-self: flex-start; border-bottom-left-radius: 4px; }
+        .message.sent { background-color: var(--sidebar-active); color: white; align-self: flex-end; border-bottom-right-radius: 4px; }
+        .message.message--image { padding: 3px; background-color: transparent; line-height: 0; }
+        .message.message--image img { max-width: 200px; border-radius: 15px; display: block; }
+
+        /* --- ESTILOS PARA EL FORMULARIO DE PRODUCTOS --- */
+        #product-form {
+            padding: 20px;
+            background-color: #fdfdfd;
+            border-radius: 8px;
+            border: 1px solid #f0f0f0;
+        }
+        .form-title {
+            margin-top: 0;
+            margin-bottom: 25px;
+            font-size: 20px;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        .grid-col-span-2 {
+            grid-column: span 2;
+        }
+        #product-form label {
+            margin-bottom: 8px;
+            font-weight: 500;
+            font-size: 14px;
+            color: var(--secondary-text);
+        }
+        #product-form input[type="text"],
+        #product-form input[type="number"],
+        #product-form input[type="file"],
+        #product-form textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 15px;
+            font-family: inherit;
+            box-sizing: border-box;
+        }
+        #product-form textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        .form-actions {
+            margin-top: 30px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .btn-primary {
+            background-color: var(--sidebar-active);
+            color: white;
+        }
+        .btn-secondary {
+            background-color: #e0e0e0;
+            color: var(--main-text);
+        }
+        #products-view {
+    padding: 30px;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    box-sizing: border-box;
+    overflow-y: auto; /* <-- La propiedad clave para añadir el scroll */
+}
+
+/* --- ESTILOS PARA LA TABLA DE PRODUCTOS --- */
+        .product-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        .product-table th, .product-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .product-table th {
+            background-color: #f8f9fa;
+            font-weight: 500;
+            color: var(--secondary-text);
+        }
+        .product-table tr:hover {
+            background-color: #fdfaf3;
+        }
+        .product-table-img {
+            width: 40px;
+            height: 40px;
+            border-radius: 4px;
+            object-fit: cover;
+            vertical-align: middle;
+            margin-right: 10px;
+        }
+        .product-table .action-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            color: var(--secondary-text);
+            margin: 0 5px;
+        }
+        .product-table .action-btn:hover {
+            color: var(--sidebar-active);
+        }
+        /* --- ESTILOS PARA EL MODAL DE IMPORTACIÓN --- */
+.modal-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background-color: rgba(0,0,0,0.5); z-index: 100;
+    display: flex; align-items: center; justify-content: center;
+}
+.modal-content {
+    background-color: white; border-radius: 8px; padding: 30px;
+    width: 90%; max-width: 500px; box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+}
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.modal-header h3 { margin: 0; }
+.modal-close-btn { background: none; border: none; font-size: 24px; cursor: pointer; color: #aaa; }
+.csv-instructions { font-size: 14px; background-color: #f4f2f7; padding: 15px; border-radius: 6px; }
+.csv-instructions code { font-family: monospace; background-color: #e0e0e0; padding: 2px 4px; border-radius: 3px; }
+#csv-upload-form input { margin-top: 15px; }
+#import-status { margin-top: 15px; font-weight: 500; }
+
+/* --- ESTILOS PARA EL BUSCADOR DE PRODUCTOS --- */
+        
+
+      /* REEMPLAZA los estilos de #conversation-view y .tracking-panel con esto */
+#conversation-view {
+    display: none;
+    flex-direction: row;
+    flex-grow: 1;
+    min-height: 0;
+    gap: 0; /* Quitamos el gap para controlar el borde nosotros */
+    padding: 0; /* Quitamos el padding para que los paneles ocupen todo el espacio */
+    box-sizing: border-box;
+}
+
+.conversation-main { 
+    flex-grow: 1; 
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 30px;
+    background-color: var(--card-bg);
+}
+
+.product-panel {
+    width: 300px;
+    flex-shrink: 0;
+    padding: 30px 20px;
+    border-left: 1px solid #e0e0e0;
+    overflow-y: auto;
+}
+
+.tracking-panel {
+    width: 200px; /* <-- Aumentamos el ancho */
+    flex-shrink: 0;
+    padding: 30px 20px;
+    border-left: 1px solid #e0e0e0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch; /* <-- Cambiamos para que las tarjetas ocupen todo el ancho */
+    overflow-y: auto; /* <-- Añadimos scroll por si hay muchas órdenes */
+}
+/* --- Fin del reemplazo --- */
+
+.product-search-container {
+    /* Este contenedor ya no necesita propiedades complejas, 
+       simplemente un margen para separarse del tracking de arriba. */
+    margin-top: 30px;
+}
+
+
+        
+        #product-search-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            box-sizing: border-box;
+            margin-bottom: 15px;
+        }
+        
+        .product-search-item {
+            display: flex;
+            gap: 10px;
+            padding: 10px 5px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .product-search-item img {
+            width: 50px;
+            height: 50px;
+            border-radius: 4px;
+            object-fit: cover;
+        }
+        .product-search-details {
+            flex-grow: 1;
+            font-size: 13px;
+        }
+        .product-search-details strong {
+            display: block;
+            font-size: 14px;
+        }
+        .product-search-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .product-search-actions .action-btn {
+            font-size: 14px;
+            padding: 4px 8px;
+        }
+
+        /* --- ESTILOS PARA EL FORMULARIO DE PAGO --- */
+#payment-form .form-group label {
+    margin-bottom: 8px;
+    font-weight: 500;
+    font-size: 14px;
+    color: var(--secondary-text);
+}
+#payment-form input[type="text"],
+#payment-form input[type="file"],
+#payment-form select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 15px;
+    font-family: inherit;
+    box-sizing: border-box;
+    background-color: #fff; /* Asegura un fondo blanco */
+}c
+
+        /* --- ESTILOS PARA EL MENÚ COLAPSABLE --- */
+
+        /* --- ESTILOS PARA EL MENÚ COLAPSABLE (VERSIÓN CORREGIDA) --- */
+.dashboard-container { 
+    display: flex; 
+    width: 100%; 
+    height: 100%; 
+}
+
+.sidebar {
+    position: relative; /* Esto es para posicionar el botón de colapsar */
+    flex-shrink: 0; /* Evita que el menú se encoja */
+    transition: width 0.3s ease;
+    /* Aseguramos que no haya márgenes o posiciones extrañas */
+    margin: 0;
+    left: 0; 
+    top: 0;
+}
+
+.sidebar .nav-item span, .sidebar .logo span {
+    transition: opacity 0.2s ease;
+    white-space: nowrap;
+}
+
+.sidebar-toggle {
+    position: absolute;
+    top: 25px;
+    right: -15px;
+    width: 30px;
+    height: 30px;
+    background-color: var(--sidebar-bg);
+    border: 2px solid var(--primary-bg);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 10;
+    transition: all 0.3s ease;
+}
+
+.sidebar-toggle i { color: white; transition: transform 0.3s ease; }
+.sidebar-toggle:hover { background-color: var(--sidebar-active); }
+
+/* ESTADO COLAPSADO */
+.dashboard-container.sidebar-collapsed .sidebar {
+    width: 80px;
+}
+
+.dashboard-container.sidebar-collapsed .logo span,
+.dashboard-container.sidebar-collapsed .nav-item span {
+    opacity: 0;
+    width: 0;
+    overflow: hidden;
+}
+
+.dashboard-container.sidebar-collapsed .logo { justify-content: center; }
+.dashboard-container.sidebar-collapsed .nav-item { justify-content: center; }
+.dashboard-container.sidebar-collapsed .sidebar-toggle i { transform: rotate(180deg); }
+
+/* Tooltips al pasar el cursor */
+.dashboard-container.sidebar-collapsed .nav-item { position: relative; }
+.dashboard-container.sidebar-collapsed .nav-item:hover::after {
+    content: attr(data-title);
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+    background-color: #333;
+    color: white;
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 14px;
+    white-space: nowrap;
+    margin-left: 15px;
+    z-index: 100;
+}
+
+/* --- ESTILOS PARA EL CARRITO DE COMPRAS --- */
+.cart-container {
+    margin-top: 30px;
+    padding-top: 20px;
+}
+.cart-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+.cart-item-img {
+    width: 45px;
+    height: 45px;
+    border-radius: 4px;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+.cart-item-details {
+    flex-grow: 1;
+    font-size: 14px;
+    line-height: 1.3;
+}
+.cart-item-details strong {
+    display: block;
+    color: var(--main-text);
+}
+.cart-item-details span {
+    color: var(--secondary-text);
+}
+.cart-total {
+    margin-top: 20px;
+    text-align: right;
+    font-size: 18px;
+    font-weight: bold;
+}
+.cart-total span {
+    color: var(--secondary-text);
+    font-weight: normal;
+    font-size: 16px;
+    margin-right: 10px;
+}
+
+/* AÑADE ESTAS NUEVAS CLASES PARA LOS CONTROLES DEL CARRITO */
+.cart-item-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.quantity-controls {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.quantity-btn {
+    background-color: #f0f0f0;
+    border: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-weight: bold;
+    color: var(--secondary-text);
+}
+.quantity-btn:hover {
+    background-color: #e0e0e0;
+}
+.delete-cart-item-btn {
+    background: none;
+    border: none;
+    color: #ff4d4d;
+    cursor: pointer;
+    font-size: 16px;
+    padding: 0 5px;
+}
+.delete-cart-item-btn:hover {
+    color: #cc0000;
+}
+/* FIN DE LAS NUEVAS CLASES */
+
+/* --- ESTILOS PARA DETALLES DEL CLIENTE --- */
+.customer-details-container {
+    margin-top: 30px;
+    padding-top: 20px;
+    
+}
+.detail-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-size: 14px;
+    color: var(--main-text);
+    margin-bottom: 12px;
+}
+.detail-item i {
+    font-size: 15px;
+    color: var(--secondary-text);
+    margin-top: 2px;
+    width: 18px;
+    text-align: center;
+}
+.detail-item span {
+    flex-grow: 1;
+    line-height: 1.4;
+}
+/* --- Estilo para Títulos con Separador --- */
+.panel-section-title {
+    margin-top: 30px;
+    padding-top: 20px;
+    border-top: 1px solid #e0e0e0;
+}
+
+/* --- Estilos para Órdenes --- */
+.create-order-btn {
+    width: 100%;
+    margin-top: 15px;
+    padding: 12px;
+    font-size: 16px;
+}
+.order-indicator {
+    font-size: 12px;
+    background-color: #e0e0e0;
+    color: var(--secondary-text);
+    padding: 2px 6px;
+    border-radius: 10px;
+    margin-left: 8px;
+}
+.order-indicator .fa-check {
+    color: #28a745; /* Un color verde para el check */
+}
+
+/* --- Estilos para la Sección de Órdenes --- */
+.orders-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+}
+.orders-table th, .orders-table td {
+    padding: 15px;
+    text-align: left;
+    border-bottom: 1px solid #f0f0f0;
+}
+.orders-table th {
+    background-color: #f8f9fa;
+    font-weight: 500;
+}
+.orders-table tr {
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+.orders-table tr:hover {
+    background-color: #fdfaf3;
+}
+.order-detail-header {
+    padding: 20px 30px;
+    border-bottom: 1px solid #f0f0f0;
+}
+.order-detail-header .back-btn {
+    margin-right: 20px;
+}
+
+/* --- Estilos para la Sección de Clientes --- */
+
+.client-info-panel .profile-pic {
+    width: 80px;
+    height: 80px;
+    margin-bottom: 15px;
+}
+.client-total-purchase {
+    margin-top: 20px;
+    font-size: 16px;
+}
+.clients-table { /* Reutilizamos el estilo de la tabla de órdenes */
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+}
+.clients-table th, .clients-table td {
+    padding: 15px; text-align: left; border-bottom: 1px solid #f0f0f0;
+}
+.clients-table th { background-color: #f8f9fa; font-weight: 500; }
+.clients-table tr { cursor: pointer; transition: background-color 0.2s ease; }
+.clients-table tr:hover { background-color: #fdfaf3; }
+
+.client-detail-view { display: flex; height: 100%; }
+.client-info-panel { width: 320px; flex-shrink: 0; padding: 30px; border-right: 1px solid #f0f0f0; }
+.client-orders-panel { flex-grow: 1; padding: 30px; overflow-y: auto; }
+.conversation-header.is-clickable { cursor: pointer; }
+
+/* --- Estilos para Mejoras de Inventario --- */
+#product-search-bar {
+    width: 100%;
+    max-width: 400px;
+    padding: 10px 15px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 15px;
+}
+.sold-count-cell {
+    font-weight: bold;
+    text-decoration: underline;
+    cursor: pointer;
+    position: relative;
+}
+.orders-popover {
+    position: absolute;
+    background-color: white;
+    border: 1px solid #eee;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    border-radius: 6px;
+    padding: 10px;
+    z-index: 100;
+    min-width: 150px;
+    max-height: 200px;
+    overflow-y: auto;
+}
+.orders-popover ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+.orders-popover li {
+    padding: 8px 10px;
+    cursor: pointer;
+}
+.orders-popover li:hover {
+    background-color: #f0f0f0;
+}
+
+/* --- INICIO: ESTILOS PARA EL HISTORIAL DE ÓRDENES EN CHAT --- */
+.history-list {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 15px;
+}
+.history-card {
+    background-color: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-left: 4px solid var(--sidebar-active);
+    border-radius: 6px;
+    padding: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.history-card:hover {
+    border-color: var(--sidebar-active);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    transform: translateY(-2px);
+}
+.history-card-icon {
+    font-size: 18px;
+    color: var(--secondary-text);
+    width: 20px;
+    text-align: center;
+}
+.history-card-details {
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--secondary-text);
+}
+.history-card-details strong {
+    display: block;
+    color: var(--main-text);
+    font-size: 14px;
+    margin-bottom: 2px;
+}
+/* --- FIN: ESTILOS --- */
+
+/* --- INICIO: ESTILOS PARA EL NUEVO ESTUDIO MÁGICO (VERSIÓN 2.0 - ESTILO GEMINI) --- */
+.gemini-style-chat {
+    display: flex;
+    height: 100%;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0;
+    font-family: "Google Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* --- Barra Lateral de Chats --- */
+#studio-sidebar {
+    width: 260px;
+    background-color: #f8f9fa; /* Un gris muy claro y limpio */
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid #dee2e6;
+}
+
+#new-chat-btn {
+    width: 100%;
+    margin-bottom: 15px;
+    background-color: var(--sidebar-active);
+    border: none;
+    font-weight: 500;
+}
+
+#studio-chat-list {
+    flex-grow: 1;
+    overflow-y: auto;
+}
+
+.studio-chat-item {
+    padding: 12px 15px;
+    margin-bottom: 5px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    color: #3c4043;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background-color 0.2s ease;
+}
+
+.studio-chat-item:hover {
+    background-color: #e9ecef;
+}
+
+.studio-chat-item.active {
+    background-color: #e8f0fe; /* Un azul suave para el item activo, como en Gemini */
+    color: #1967d2;
+}
+
+/* --- Panel Principal del Chat --- */
+#studio-main-panel {
+    flex-grow: 1;
+    display: flex;
+    position: relative; /* Necesario para la maquetación */
+    background-color: #ffffff;
+}
+#studio-content-wrapper {
+    width: 100%;
+    max-width: 820px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+#studio-messages {
+    flex-grow: 1; /* Hace que ocupe todo el espacio vertical disponible */
+    overflow-y: auto; /* AÑADE EL SCROLL SÓLO A ESTA ÁREA */
+    padding: 24px 10px;
+}
+
+/* --- Burbujas de Mensajes (Estilo Asimétrico Corregido y Final) --- */
+#studio-messages {
+    display: flex;
+    flex-direction: column; /* Asegura que los mensajes se apilen verticalmente */
+    flex-grow: 1;
+    overflow-y: auto;
+    padding: 24px 10px;
+}
+
+.studio-message {
+    max-width: 85%;
+    margin-bottom: 24px;
+    line-height: 1.6;
+    display: flex; /* Habilitamos flexbox para alinear contenido interno */
+}
+
+/* --- Estilo para el Mensaje de LYA (Modelo/IA) --- */
+.studio-message.model {
+    align-items: flex-start;
+    gap: 16px;
+    align-self: flex-start; /* Se alinea a la izquierda del contenedor */
+}
+
+.studio-message-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 500;
+    flex-shrink: 0;
+    background-color: var(--sidebar-active);
+    color: white;
+}
+
+.studio-message-content {
+    padding-top: 4px;
+    color: #3c4043;
+    text-align: left; /* Asegura la alineación del texto */
+}
+
+/* --- Estilo para el Mensaje de la Empresa (Usuario) --- */
+.studio-message.user {
+    background-color: #f0f2f5;
+    color: #3c4043;
+    padding: 10px 15px;
+    border-radius: 18px;
+    border-bottom-right-radius: 4px;
+    align-self: flex-end; /* Se alinea a la derecha del contenedor */
+    max-width: 75%;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    text-align: left; /* Asegura la alineación del texto dentro de la burbuja */
+}
+
+/* --- Estilos para el contenido de Markdown (aplican a ambos) --- */
+.studio-message p:last-child {
+    margin-bottom: 0;
+}
+.studio-message ul, .studio-message ol {
+    margin-bottom: 0;
+    padding-left: 20px;
+}
+.studio-message pre {
+    background-color: #f1f3f4;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 12px;
+    font-family: "Roboto Mono", monospace;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+}
+/* --- Área de Input --- */
+#studio-input-area {
+    margin: 0 0 20px 0; /* El margen ahora es solo inferior */
+    flex-shrink: 0; /* Evita que se encoja */
+    /* El resto de las propiedades se mantienen */
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+    background-color: #f1f3f4;
+    border-radius: 28px;
+    padding: 8px 12px 8px 20px;
+    border: 1px solid transparent;
+    transition: border-color 0.2s ease;
+}
+
+#studio-input-area:focus-within {
+    border-color: #ddd;
+}
+
+#studio-question-input {
+    flex-grow: 1;
+    border: none;
+    background: transparent;
+    padding: 10px 0;
+    resize: none;
+    font-size: 16px;
+    font-family: inherit;
+    line-height: 1.5;
+    outline: none;
+    max-height: 200px;
+}
+
+#studio-ask-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    padding: 0;
+    font-size: 18px;
+    align-self: flex-end; /* Se alinea con la base del textarea */
+}
+
+/* --- FIN: ESTILOS --- */
+    </style>
+</head>
+<body>
+
+   <script>
+        // Este script actúa como un guardia de seguridad en la puerta.
+        (async () => {
+            const BACKEND_URL = '.';
+            try {
+
+                // Preguntamos al backend si hay una sesión activa.
+              const response = await fetch(`${BACKEND_URL}/check_session.php`, { credentials: 'include' });
+                const data = await response.json();
+
+                // Si la respuesta es que NO hay sesión, lo redirigimos al login.
+                if (!data.isLoggedIn) {
+                    window.location.href = 'login.html';
+                }
+            } catch (err) {
+                // Si hay un error de conexión, por seguridad, también lo redirigimos.
+                console.error('Fallo en la verificación de sesión', err);
+                window.location.href = 'login.html';
+            }
+        })();
+
+        
+    </script>
+
+    <div class="dashboard-container">
+
+      
+        <aside class="sidebar">
+            <div class="sidebar-header"><a href="#" class="logo"><img src="https://i.ibb.co/sdX4BfdL/LOGO-LYA-V1.png" alt="LYA Logo" class="logo-img"><span>Lya chatea</span></a></div>
+            <nav class="sidebar-nav">
+    <a class="nav-item active" data-content="chats" data-title="Chats"><i class="fas fa-comments"></i><span>Chats</span></a>
+    <a class="nav-item" data-content="ordenes" data-title="Órdenes"><i class="fas fa-receipt"></i><span>Órdenes</span></a>
+    <a class="nav-item" data-content="clientes" data-title="Clientes"><i class="fas fa-users"></i><span>Clientes</span></a>
+    <a class="nav-item" data-content="productos" data-title="Productos"><i class="fas fa-box-open"></i><span>Productos</span></a>
+    <a class="nav-item" data-content="productos" data-title="Productos"><i class="fas fa-box-open"></i><span>Productos</span></a>
+    <a class="nav-item" data-content="contabilidad" data-title="Contabilidad"><i class="fas fa-cash-register"></i><span>Contabilidad</span></a>
+    <a class="nav-item" data-content="guias" data-title="Guías"><i class="fas fa-book"></i><span>Guías</span></a>
+    <a class="nav-item" data-content="estudio" data-title="Estudio Mágico"><i class="fas fa-wand-magic-sparkles"></i><span>Estudio Mágico</span></a>
+    <a class="nav-item" data-content="facturas" data-title="Facturas"><i class="fas fa-file-invoice-dollar"></i><span>Facturas</span></a>
+</nav>
+</nav>
+
+<a class="nav-item" data-content="facturas" data-title="Facturas"><i class="fas fa-file-invoice-dollar"></i><span>Facturas</span></a>
+        </nav>
+        
+        <div style="margin-top: auto; padding-bottom: 20px;">
+             <a class="nav-item" id="logout-btn" style="cursor: pointer;" data-title="Cerrar Sesión">
+                <i class="fas fa-sign-out-alt"></i><span>Cerrar Sesión</span>
+            </a>
+        </div>
+        <div class="sidebar-toggle">
+
+<div class="sidebar-toggle">
+    <i class="fas fa-chevron-left"></i>
+</div>
+</aside>
+
+        <main class="main-content">
+            <header class="main-header"><h1></h1><p></p></header>
+            <div id="content-area" class="content-area"></div>
+        </main>
+    </div>
+
+    <script>
+
+      // --- CONFIGURACIÓN ---
+    const BACKEND_URL = '.';
+    const IMGBB_API_KEY = '801b49f37fc8a78c5486f7f0e14e0c72'; // Clave del usuario
+
+document.addEventListener('DOMContentLoaded', function() {
+
+    // --- LÓGICA DEL MENÚ COLAPSABLE ---
+const sidebarToggle = document.querySelector('.sidebar-toggle');
+const dashboardContainer = document.querySelector('.dashboard-container');
+
+if (sidebarToggle && dashboardContainer) {
+    dashboardContainer.classList.add('sidebar-collapsed'); // Inicia colapsado
+
+    sidebarToggle.addEventListener('click', () => {
+        dashboardContainer.classList.toggle('sidebar-collapsed');
+    });
+}
+
+// --- Fin del código del menú ---
+
+
+    
+
+    let allProducts = [];
+
+    // --- INICIO: Nueva función para formatear fechas ---
+function formatOrderDate(dateString) {
+    const date = new Date(dateString);
+    const day = date.getDate();
+    const month = date.toLocaleString('es-ES', { month: 'short' }).replace('.', '');
+    const year = date.getFullYear().toString().slice(-2);
+    return `${day}-${month}-${year}`;
+}
+// --- FIN: Nueva función ---
+
+    const ORDER_STAGES = ['En consulta', 'Pendientes de pago', 'Pagado', 'Empacado', 'Enviado', 'Devolución'];
+    const TOPIC_STAGES = ['No definido', 'Consultado precios', 'Queja', 'Necesita ayuda humana', 'Consultó producto agotado', 'En objeción', 'Venta confirmada'];
+
+    // AÑADE ESTE BLOQUE DE CÓDIGO
+const STAGE_ICONS = {
+    'En consulta': 'fa-comment-dots',
+    'Pendientes de pago': 'fa-file-invoice-dollar',
+    'Pagado': 'fa-check-circle',
+    'Empacado': 'fa-box',
+    'Enviado': 'fa-truck',
+    'Devolución': 'fa-undo'
+};
+// FIN DEL BLOQUE A AÑADIR
+
+    const navItems = document.querySelectorAll('.nav-item');
+    const contentArea = document.getElementById('content-area');
+    const headerData = {
+        //chats: { title: "Bandeja de Entrada", subtitle: "Gestiona todas tus conversaciones en un solo lugar." },
+        productos: { title: "Inventario de Productos", subtitle: "Gestiona tu catálogo, precios y existencias." },
+        pagos: { title: "Pagos Confirmados", subtitle: "Revisa y gestiona los pagos recibidos." },
+        clientes: { title: "Gestión de Clientes", subtitle: "Consulta la información y el historial de tus clientes." },
+        guias: { title: "Guías de Envío", subtitle: "Crea y administra las guías para tus clientes." },
+        estudio: { title: "Estudio Mágico", subtitle: "Analiza métricas clave de tu operación." },
+        facturas: { title: "Facturas", subtitle: "Gestiona y emite facturas para tus clientes." },
+        ordenes: { title: "Historial de Órdenes", subtitle: "Revisa todas las órdenes generadas desde tus chats." },
+        contabilidad: { title: "Contabilidad", subtitle: "Gestiona y valida los pagos de tus órdenes." },
+        pagos: { title: "Pagos Confirmados", subtitle: "Revisa y gestiona los pagos recibidos." }
+    };
+    const contentData = {
+
+        clientes: () => `
+    <div id="clients-view" style="height: 100%; display: flex; flex-direction: column; padding: 30px;">
+        <input type="text" id="client-search-bar" placeholder="🔍 Buscar por nombre, email o teléfono..." style="width: 100%; box-sizing: border-box; padding: 12px 15px; font-size: 15px; border-radius: 8px; border: 1px solid #e0e0e0; margin-bottom: 20px; flex-shrink: 0;">
+        <div id="clients-list-container" style="flex-grow: 1; overflow-y: auto;">
+            <p>Cargando clientes...</p>
+        </div>
+        <div id="client-detail-container" style="display:none; height: 100%;">
+        </div>
+    </div>
+`,
+        
+      chats: () => `
+    <div id="chat-views-container">
+        <div class="view-switcher">
+            <button class="view-btn active" data-view="inbox"><i class="fas fa-list-ul"></i> Bandeja</button>
+            <button class="view-btn" data-view="topics"><i class="fas fa-tags"></i> Por Tema</button>
+        </div>
+        <div id="inbox-view" style="display: flex; flex-direction: column; flex-grow: 1; min-height: 0;">
+            <div style="padding: 20px 30px 0px 30px; flex-shrink: 0;">
+                <input type="text" id="chat-search-bar" placeholder="🔍 Buscar por nombre..." style="width: 100%; box-sizing: border-box; padding: 12px 15px; font-size: 15px; border-radius: 8px; border: 1px solid #e0e0e0;">
+            </div>
+            <div class="chat-filters"><button class="filter-btn active" data-filter="todos">Todos</button><button class="filter-btn" data-filter="no-atendido">No Atendidos</button><button class="filter-btn" data-filter="atendido">Atendidos</button></div>
+            <ul class="chat-list"><li>Cargando...</li></ul>
+        </div>
+        <div id="topics-view" style="display: none; flex-direction: column; flex-grow: 1; min-height: 0;">
+            <div class="chat-filters" style="margin-top: 20px;"><button class="filter-btn active" data-filter="todos">Todos</button><button class="filter-btn" data-filter="no-atendido">No Atendidos</button><button class="filter-btn" data-filter="atendido">Atendidos</button></div>
+            <div class="kanban-board">${TOPIC_STAGES.map(stage => `<div class="kanban-column" data-stage="${stage}"><div class="kanban-column-header">${stage}</div><div class="kanban-cards-container"></div></div>`).join('')}</div>
+        </div>
+    </div>
+    <div id="conversation-view" style="display: none;"></div>`,
+
+        productos: () => `
+    <div id="products-view">
+        <div class="view-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-shrink: 0;">
+            <input type="text" id="product-search-bar" placeholder="Buscar producto por nombre o SKU...">
+            <div>
+                <button class="filter-btn" id="import-csv-btn"><i class="fas fa-file-csv"></i> Importar CSV</button>
+                <button class="filter-btn active" id="add-product-btn"><i class="fas fa-plus"></i> Añadir Producto</button>
+            </div>
+        </div>
+        <div id="product-list-container" style="flex-grow: 1; overflow-y: auto;">
+            <p>Aún no hay productos en tu inventario.</p>
+        </div>
+        <div id="product-form-container" style="display: none;"></div>
+    </div>`,
+
+        ordenes: () => `
+<div id="orders-view" style="height: 100%; display: flex; flex-direction: column;">
+    <div class="view-switcher" style="margin: 30px 30px 0 30px;">
+        <button class="view-btn active" data-view="orders-list"><i class="fas fa-list-ul"></i> Lista</button>
+        <button class="view-btn" data-view="orders-kanban"><i class="fas fa-th"></i> Kanban</button>
+    </div>
+
+    <div id="orders-filter-bar" style="padding: 20px 30px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; border-bottom: 1px solid #f0f0f0;">
+        <select id="filter-status" class="filter-input"><option value="active">Activas</option><option value="archived">Archivadas</option></select>
+        <select id="filter-stage" class="filter-input"><option value="">Todas las Etapas</option>${ORDER_STAGES.map(s => `<option value="${s}">${s}</option>`).join('')}</select>
+        <input type="text" id="filter-product" class="filter-input" placeholder="Buscar por producto...">
+        <input type="date" id="filter-date-from" class="filter-input" title="Fecha Desde">
+        <input type="date" id="filter-date-to" class="filter-input" title="Fecha Hasta">
+        <select id="filter-payment-method" class="filter-input"><option value="">Forma de Pago</option><option>Contra entrega</option><option>Transferencia o depósito bancario</option><option>Tarjeta de crédito</option></select>
+        <select id="filter-receipt-status" class="filter-input"><option value="">Estado del Comprobante</option><option>Comprobante pendiente de confirmar</option><option>Comprobante de pago confirmado</option></select>
+    </div>
+
+    <div id="orders-list-wrapper" style="flex-grow: 1; overflow-y: auto; padding: 30px;">
+        <div id="orders-list-container"><p>Cargando órdenes...</p></div>
+    </div>
+    <div id="orders-kanban-container" style="display: none; flex-grow: 1;">
+         <div class="kanban-board">${ORDER_STAGES.map(stage => `<div class="kanban-column" data-stage="${stage}"><div class="kanban-column-header">${stage}</div><div class="kanban-cards-container"></div></div>`).join('')}</div>
+    </div>
+    <div id="order-detail-container" style="display:none; height: 100%; box-sizing: border-box;">
+    </div>
+</div>
+<style>.filter-input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; box-sizing: border-box; }</style>
+`,
+
+        contabilidad: () => `
+        <div id="contabilidad-view" style="padding: 30px; display: flex; flex-direction: column; height: 100%;">
+            <div style="display: flex; gap: 15px; margin-bottom: 20px; flex-shrink: 0;">
+                <input type="text" id="payment-search-bar" placeholder="🔍 Buscar por # de comprobante..." style="flex-grow: 1; padding: 10px; border: 1px solid #ddd; border-radius: 6px;">
+                <select id="payment-method-filter" class="filter-btn">
+                    <option value="todos">Todas las formas de pago</option>
+                    <option value="Contra entrega">Contra entrega</option>
+                    <option value="Transferencia o depósito bancario">Transferencia o depósito</option>
+                    <option value="Tarjeta de crédito">Tarjeta de crédito</option>
+                </select>
+            </div>
+            <div id="payments-list-container" style="flex-grow: 1; overflow-y: auto;">
+                <p>Cargando pagos...</p>
+            </div>
+            <div id="payment-detail-container" style="display:none; height: 100%;">
+            </div>
+        </div>
+    `,
+    
+        pagos: () => `...`,
+        pagos: () => `<div><p style="padding:30px;">La sección de Pagos está pendiente de construcción.</p></div>`,
+        guias: () => `<div><p style="padding:30px;">La sección de Guías está pendiente de construcción.</p></div>`,
+        estudio: () => `
+    <div id="studio-view" class="gemini-style-chat">
+        <div id="studio-sidebar">
+            <button id="new-chat-btn" class="btn btn-primary"><i class="fas fa-plus"></i> Nuevo Chat</button>
+            <nav id="studio-chat-list"></nav>
+        </div>
+        <div id="studio-main-panel">
+            <div id="studio-content-wrapper">  <div id="studio-messages">
+                    </div>
+                <div id="studio-input-area">
+                    <textarea id="studio-question-input" placeholder="Escribe tu pregunta aquí..." rows="1"></textarea>
+                    <button id="studio-ask-btn" class="btn btn-primary"><i class="fas fa-arrow-up"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>`,
+        facturas: () => `<div><p style="padding:30px;">La sección de Facturas está pendiente de construcción.</p></div>`
+    };
+
+    
+
+    function updateContent(contentKey) {
+        document.querySelector('.main-header h1').textContent = headerData[contentKey]?.title || 'Bienvenido';
+        document.querySelector('.main-header p').textContent = headerData[contentKey]?.subtitle || '';
+        contentArea.innerHTML = contentData[contentKey]();
+
+        if (contentKey === 'chats') {
+            loadAndRenderChats();
+        } else if (contentKey === 'productos') {
+            initProductsView();
+          
+        } else if (contentKey === 'clientes') { // AÑADE ESTO
+    loadAndRenderClients();
+
+       } else if (contentKey === 'ordenes') { 
+    loadAndRenderOrders(); 
+    setupOrderFilters(); // <-- AÑADE ESTA LÍNEA
+    
+
+        } else if (contentKey === 'contabilidad') {
+        loadAndRenderContabilidad();
+
+        } else if (contentKey === 'estudio') { 
+            initStudioView();
+    }
+        
+        
+    }
+  
+
+    // --- LÓGICA DE LA SECCIÓN DE PRODUCTOS ---
+
+    function getProductFormHtml() {
+        return `
+            <form id="product-form">
+                <h4 class="form-title">Añadir Nuevo Producto</h4>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="name">Nombre del Producto *</label>
+                        <input type="text" id="name" name="name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="sku">SKU (Código Único)</label>
+                        <input type="text" id="sku" name="sku">
+                    </div>
+                    <div class="form-group grid-col-span-2">
+                        <label for="description">Descripción</label>
+                        <textarea id="description" name="description" rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="price">Precio de Venta *</label>
+                        <input type="number" id="price" name="price" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="cost">Costo del Producto</label>
+                        <input type="number" id="cost" name="cost" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label for="category">Categoría</label>
+                        <input type="text" id="category" name="category">
+                    </div>
+                    <div class="form-group">
+                        <label for="stock">Existencias (Stock)</label>
+                        <input type="number" id="stock" name="stock" value="0">
+                    </div>
+                    <div class="form-group grid-col-span-2">
+                        <label for="image_file">Imagen del Producto</label>
+                        <input type="file" id="image_file" name="image_file" accept="image/*">
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="button" id="cancel-product-btn" class="btn btn-secondary">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar Producto</button>
+                </div>
+            </form>
+        `;
+    }
+
+    function showProductForm(mode = 'add', productData = {}) {
+        const productListContainer = document.getElementById('product-list-container');
+        const productFormContainer = document.getElementById('product-form-container');
+
+        productFormContainer.innerHTML = getProductFormHtml();
+        productListContainer.style.display = 'none';
+        productFormContainer.style.display = 'block';
+
+        const productForm = document.getElementById('product-form');
+        const cancelBtn = document.getElementById('cancel-product-btn');
+        const formTitle = productForm.querySelector('.form-title');
+        const submitButton = productForm.querySelector('button[type="submit"]');
+
+        if (mode === 'edit' && productData) {
+            formTitle.textContent = 'Editar Producto';
+            submitButton.textContent = 'Actualizar Producto';
+            
+            productForm.querySelector('[name="name"]').value = productData.name || '';
+            productForm.querySelector('[name="sku"]').value = productData.sku || '';
+            productForm.querySelector('[name="description"]').value = productData.description || '';
+            productForm.querySelector('[name="price"]').value = productData.price || '';
+            productForm.querySelector('[name="cost"]').value = productData.cost || '';
+            productForm.querySelector('[name="category"]').value = productData.category || '';
+            productForm.querySelector('[name="stock"]').value = productData.stock || 0;
+
+            const idInput = document.createElement('input');
+            idInput.type = 'hidden';
+            idInput.name = 'id';
+            idInput.value = productData.id;
+            productForm.appendChild(idInput);
+        }
+
+        cancelBtn.addEventListener('click', () => {
+            productListContainer.style.display = 'block';
+            productFormContainer.style.display = 'none';
+            productFormContainer.innerHTML = '';
+        });
+
+        productForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            submitButton.disabled = true;
+            submitButton.textContent = 'Guardando...';
+
+            const formData = new FormData(productForm);
+            let imageUrl = productData.image_url || '';
+
+            const imageFile = formData.get('image_file');
+            if (imageFile && imageFile.size > 0) {
+                const imageFormData = new FormData();
+                imageFormData.append('image', imageFile);
+                try {
+                    const response = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, { method: 'POST', body: imageFormData });
+                    const result = await response.json();
+                    if (!result.success) throw new Error(result.error.message);
+                    imageUrl = result.data.url;
+                } catch (err) {
+                    alert(`Error al subir imagen: ${err.message}`);
+                    submitButton.disabled = false;
+                    submitButton.textContent = mode === 'edit' ? 'Actualizar Producto' : 'Guardar Producto';
+                    return;
+                }
+            }
+            
+            const productDataToSend = new FormData();
+            for (const [key, value] of formData.entries()) {
+                if (key !== 'image_file') {
+                    productDataToSend.append(key, value);
+                }
+            }
+            productDataToSend.append('image_url', imageUrl);
+
+            try {
+                const response = await fetch(`${BACKEND_URL}/save_product.php`, {
+                    method: 'POST',
+                    body: productDataToSend
+                });
+                const result = await response.json();
+                alert(result.message);
+                if (response.ok) {
+                    cancelBtn.click();
+                    loadAndRenderProducts();
+                }
+            } catch (err) {
+                console.error('Error al guardar:', err);
+                alert('Error de conexión al guardar el producto.');
+            } finally {
+                submitButton.disabled = false;
+                submitButton.textContent = mode === 'edit' ? 'Actualizar Producto' : 'Guardar Producto';
+            }
+        });
+    }
+
+    // REEMPLAZA TU FUNCIÓN initProductsView CON ESTA:
+function initProductsView() {
+    const addProductBtn = document.getElementById('add-product-btn');
+    loadAndRenderProducts();
+
+    if (addProductBtn) {
+        addProductBtn.addEventListener('click', () => {
+            showProductForm('add');
+        });
+    }
+    
+    // LÓGICA DEL MODAL DE IMPORTACIÓN CSV
+    const importCsvBtn = document.getElementById('import-csv-btn');
+    const modal = document.getElementById('csv-import-modal');
+    if (!modal) return;
+    
+    const closeModalBtn = modal.querySelector('.modal-close-btn');
+    const uploadForm = document.getElementById('csv-upload-form');
+    const importStatus = document.getElementById('import-status');
+    const downloadTemplateBtn = modal.querySelector('#download-template-btn');
+    
+    if (downloadTemplateBtn) {
+        downloadTemplateBtn.addEventListener('click', () => {
+            const headers = "sku,name,description,price,cost,category,stock,image_url";
+            const blob = new Blob([headers], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            link.setAttribute("href", url);
+            link.setAttribute("download", "plantilla_productos.csv");
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        });
+    }
+
+    if (importCsvBtn && modal) {
+        importCsvBtn.addEventListener('click', () => {
+            modal.style.display = 'flex';
+            importStatus.textContent = '';
+            if(uploadForm) uploadForm.reset();
+        });
+
+        const closeModal = () => modal.style.display = 'none';
+        closeModalBtn.addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+
+        if(uploadForm) {
+            uploadForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const submitButton = uploadForm.querySelector('button[type="submit"]');
+                submitButton.disabled = true;
+                importStatus.textContent = 'Procesando archivo... por favor espera.';
+                const formData = new FormData(uploadForm);
+                try {
+                    const response = await fetch(`${BACKEND_URL}/import_csv.php`, {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const result = await response.json();
+                    importStatus.textContent = result.message;
+                    if (result.status === 'success') {
+                        loadAndRenderProducts();
+                    }
+                } catch (err) {
+                    console.error("Error al importar CSV:", err);
+                    importStatus.textContent = 'Error de conexión durante la importación.';
+                } finally {
+                    submitButton.disabled = false;
+                }
+            });
+        }
+    }
+
+    // CÓDIGO DEL BUSCADOR (AHORA EN SU LUGAR CORRECTO)
+    const searchBar = document.getElementById('product-search-bar');
+    if (searchBar) {
+        searchBar.addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            document.querySelectorAll('#product-list-container tbody tr').forEach(row => {
+                const name = row.dataset.productName;
+                const sku = row.dataset.productSku;
+                if (name.includes(searchTerm) || sku.includes(searchTerm)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        });
+    }
+}
+
+ // PEGA ESTE BLOQUE EN LUGAR DEL QUE BORRASTE
+// Cierra cualquier popover abierto si se hace clic en otro lugar
+document.addEventListener('click', (e) => {
+    const popover = document.querySelector('.orders-popover');
+    // Si hay un popover y el clic fue FUERA de él, lo eliminamos
+    if (popover && !popover.contains(e.target) && !e.target.classList.contains('sold-count-cell')) {
+        popover.remove();
+    }
+});
+
+document.querySelectorAll('.sold-count-cell').forEach(cell => {
+    cell.addEventListener('click', async (e) => {
+        e.stopPropagation(); // Previene que el clic se propague y cierre el popover inmediatamente
+
+        // Si ya hay un popover para esta celda, lo cerramos y no hacemos nada más
+        if (cell.querySelector('.orders-popover')) {
+            cell.querySelector('.orders-popover').remove();
+            return;
+        }
+
+        // Cierra cualquier otro popover que esté abierto
+        document.querySelector('.orders-popover')?.remove();
+
+        if (parseInt(cell.textContent) === 0) return;
+
+        const productId = e.target.closest('tr').dataset.productId;
+        const popover = document.createElement('div');
+        popover.className = 'orders-popover';
+        popover.innerHTML = 'Cargando...';
+
+        // Añadimos el popover directamente a la celda para un posicionamiento sencillo
+        cell.appendChild(popover);
+
+        try {
+            const response = await fetch(`${BACKEND_URL}/get_orders_for_product.php?product_id=${productId}`);
+            const orders = await response.json();
+
+            if (orders.length > 0) {
+                const list = orders.map(o => `<li data-order-id="${o.id}">Ver orden <strong>#${o.order_number}</strong></li>`).join('');
+                popover.innerHTML = `<ul>${list}</ul>`;
+
+                popover.querySelectorAll('li').forEach(item => {
+                    item.addEventListener('click', (event) => {
+                        event.stopPropagation(); // Detiene el clic aquí para que no se cierre el popover
+
+                        navItems.forEach(i => i.classList.remove('active'));
+                        document.querySelector('.nav-item[data-content="ordenes"]').classList.add('active');
+                        updateContent('ordenes');
+
+                        setTimeout(() => {
+                            const orderRow = document.querySelector(`.orders-table tr[data-order-id="${item.dataset.orderId}"]`);
+                            if (orderRow) {
+                                orderRow.click();
+                                orderRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            }
+                        }, 200);
+                    });
+                });
+            } else {
+                popover.textContent = 'No se encontraron órdenes.';
+            }
+        } catch (err) {
+            popover.textContent = 'Error al cargar.';
+        }
+    });
+});
+
+
+   async function loadAndRenderProducts()  {
+        const productListContainer = document.getElementById('product-list-container');
+        if (!productListContainer) return;
+        productListContainer.innerHTML = '<p>Cargando productos...</p>';
+
+        try {
+            const response = await fetch(`${BACKEND_URL}/get_products.php`);
+            const products = await response.json();
+            allProducts = products;
+
+            if (products.length === 0) {
+                productListContainer.innerHTML = '<p>Aún no hay productos en tu inventario.</p>';
+                return;
+            }
+
+            const tableHtml = `
+    <table class="product-table">
+        <thead>
+            <tr>
+                <th>Producto</th><th>SKU</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Vendidos</th><th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+
+          
+            ${products.map(p => `
+                <tr data-product-id="${p.id}" data-product-name="${p.name.toLowerCase()}" data-product-sku="${(p.sku || '').toLowerCase()}">
+                    <td><img src="${p.image_url || 'https://ui-avatars.com/api/?name=P&background=ddd&color=fff'}" class="product-table-img" alt="Producto"><strong>${p.name}</strong></td>
+                    <td>${p.sku || 'N/A'}</td><td>${p.category || 'N/A'}</td><td>Q${parseFloat(p.price).toFixed(2)}</td><td>${p.stock}</td>
+                    <td class="sold-count-cell">${p.units_sold || 0}</td>
+                    <td>
+                        <button class="action-btn edit-btn" title="Editar"><i class="fas fa-pencil-alt"></i></button>
+                        <button class="action-btn delete-btn" title="Eliminar"><i class="fas fa-trash-alt"></i></button>
+                    </td>
+                </tr>`).join('')}
+        </tbody>
+    </table>`;
+            productListContainer.innerHTML = tableHtml;
+            setupProductActionListeners();
+        } catch (err) {
+            console.error("Error al cargar productos:", err);
+            productListContainer.innerHTML = '<p>Error al cargar la lista de productos.</p>';
+        }
+    }
+
+    function setupProductActionListeners() {
+    document.querySelectorAll('.delete-btn').forEach(button => {
+        button.addEventListener('click', async (e) => {
+            if (confirm('¿Estás seguro de que quieres eliminar este producto? Esta acción no se puede deshacer.')) {
+                const row = e.target.closest('tr');
+                const productId = row.dataset.productId;
+                try {
+                    const response = await fetch(`${BACKEND_URL}/delete_product.php`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ id: productId })
+                    });
+                    const result = await response.json();
+                    alert(result.message);
+                    if (response.ok) loadAndRenderProducts();
+                } catch (err) {
+                    console.error("Error al eliminar el producto:", err);
+                    alert("Error de conexión al intentar eliminar el producto.");
+                }
+            }
+        });
+    });
+
+    document.querySelectorAll('.edit-btn').forEach(button => {
+        button.addEventListener('click', (e) => {
+            const row = e.target.closest('tr');
+            const productId = row.dataset.productId;
+            const productToEdit = allProducts.find(p => p.id == productId);
+            if (productToEdit) {
+                showProductForm('edit', productToEdit);
+            }
+        });
+    });
+
+    // --- ¡INICIO DE LA CORRECCIÓN! ---
+    // Agregamos el event listener para la celda de "Vendidos" aquí.
+    document.querySelectorAll('.sold-count-cell').forEach(cell => {
+        cell.addEventListener('click', async (e) => {
+            e.stopPropagation(); // Previene que el clic se propague a otros elementos
+
+            // Cierra cualquier otro popover que esté abierto
+            document.querySelector('.orders-popover')?.remove();
+
+            if (parseInt(cell.textContent) === 0) return; // No hace nada si no hay vendidos
+
+            const productId = e.target.closest('tr').dataset.productId;
+            const popover = document.createElement('div');
+            popover.className = 'orders-popover';
+            popover.innerHTML = 'Cargando...';
+            cell.appendChild(popover); // Añade el popover a la celda
+
+            try {
+                const response = await fetch(`${BACKEND_URL}/get_orders_for_product.php?product_id=${productId}`);
+                const orders = await response.json();
+
+                if (orders.length > 0) {
+                    const list = orders.map(o => `<li data-order-id="${o.id}">Ver orden <strong>#${o.order_number}</strong></li>`).join('');
+                    popover.innerHTML = `<ul>${list}</ul>`;
+
+                    popover.querySelectorAll('li').forEach(item => {
+                        item.addEventListener('click', (event) => {
+                            event.stopPropagation();
+                            // Cambia a la pestaña de órdenes y muestra el detalle
+                            navItems.forEach(i => i.classList.remove('active'));
+                            document.querySelector('.nav-item[data-content="ordenes"]').classList.add('active');
+                            updateContent('ordenes');
+
+                            setTimeout(() => {
+                                const orderRow = document.querySelector(`.orders-table tr[data-order-id="${item.dataset.orderId}"]`);
+                                if (orderRow) {
+                                    orderRow.click();
+                                    orderRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                }
+                            }, 200);
+                        });
+                    });
+                } else {
+                    popover.textContent = 'No se encontraron órdenes.';
+                }
+            } catch (err) {
+                popover.textContent = 'Error al cargar.';
+            }
+        });
+    });
+
+    // Cierra el popover si se hace clic en otro lugar
+    document.addEventListener('click', (e) => {
+        const popover = document.querySelector('.orders-popover');
+        if (popover && !popover.contains(e.target) && !e.target.classList.contains('sold-count-cell')) {
+            popover.remove();
+        }
+    });
+    // --- ¡FIN DE LA CORRECCIÓN! ---
+
+    const searchBar = document.getElementById('product-search-bar');
+    if (searchBar) {
+        searchBar.addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            document.querySelectorAll('#product-list-container tbody tr').forEach(row => {
+                const name = row.dataset.productName;
+                const sku = row.dataset.productSku;
+                if (name.includes(searchTerm) || sku.includes(searchTerm)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        });
+    }
+}
+    
+    navItems.forEach(item => {
+        item.addEventListener('click', function() {
+            navItems.forEach(i => i.classList.remove('active'));
+            this.classList.add('active');
+            updateContent(this.dataset.content);
+        });
+    });
+
+    async function loadAndRenderChats() {
+    try {
+        const response = await fetch(`${BACKEND_URL}/get_conversations.php`);
+        if (!response.ok) throw new Error('Error al cargar conversaciones');
+        const conversations = await response.json();
+        renderChatList(conversations);
+        renderTopicsPipeline(conversations); // Antes se llamaba renderSalesPipeline
+        setupChatInteractiveElements();
+    } catch (err) {
+        console.error("Error al cargar y renderizar chats:", err);
+        const chatListElement = document.querySelector('.chat-list');
+        if(chatListElement) chatListElement.innerHTML = `<li>Error al cargar conversaciones.</li>`;
+    }
+}
+
+    function renderChatList(conversations) {
+    const chatListElement = document.querySelector('.chat-list');
+    if (!chatListElement) return;
+    const status = convo => convo.last_message_from_user == 1 ? 'no-atendido' : 'atendido';
+    const name = convo => convo.sender_name || 'Desconocido';
+    chatListElement.innerHTML = conversations.map(convo => `
+        <li class="chat-item" data-sender-id="${convo.sender_id}" data-sender-name="${name(convo)}" data-status="${status(convo)}" data-topic-stage="${convo.topic_stage}">
+            <img src="https://ui-avatars.com/api/?name=${name(convo).substring(0, 2).toUpperCase()}&background=7A5AF5&color=fff" class="profile-pic" alt="Avatar">
+            <div class="chat-details">
+                <div class="chat-header"><strong>${name(convo)}</strong><i class="fab fa-instagram channel-icon"></i></div>
+                <p class="chat-message">${convo.last_message || '...'}</p>
+            </div>
+        </li>`).join('') || "<li>No hay conversaciones.</li>";
+}
+
+    function renderTopicsPipeline(conversations) {
+    const board = document.querySelector('#topics-view .kanban-board');
+    if (!board) return;
+    board.querySelectorAll('.kanban-cards-container').forEach(c => c.innerHTML = '');
+    const status = convo => convo.last_message_from_user == 1 ? 'no-atendido' : 'atendido';
+    const name = convo => convo.sender_name || 'Desconocido';
+    conversations.forEach(convo => {
+        const column = board.querySelector(`.kanban-column[data-stage="${convo.topic_stage}"] .kanban-cards-container`);
+        if (column) {
+            const card = document.createElement('div');
+            card.className = 'kanban-card';
+            card.draggable = true;
+            card.dataset.senderId = convo.sender_id;
+            card.dataset.senderName = name(convo);
+            card.dataset.topicStage = convo.topic_stage;
+            card.dataset.status = status(convo); // Clave para el nuevo filtro
+            card.innerHTML = `<img src="https://ui-avatars.com/api/?name=${name(convo).substring(0, 2).toUpperCase()}&background=7A5AF5&color=fff" class="profile-pic"><div><strong>${name(convo)}</strong><p class="chat-message">${convo.last_message || '...'}</p></div>`;
+            column.appendChild(card);
+        }
+    });
+}
+
+      function setupChatInteractiveElements() {
+    // Switcher de vistas (Bandeja / Por Tema)
+    document.querySelectorAll('#chat-views-container .view-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            if (this.classList.contains('active')) return;
+            document.querySelectorAll('#chat-views-container .view-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            const view = this.dataset.view;
+            document.getElementById('inbox-view').style.display = view === 'inbox' ? 'flex' : 'none';
+            document.getElementById('topics-view').style.display = view === 'topics' ? 'flex' : 'none';
+        });
+    });
+    
+    // Filtros para ambas vistas de Chat
+    document.querySelectorAll('.chat-filters .filter-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const parentFilters = this.closest('.chat-filters');
+            parentFilters.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            const activeFilter = this.dataset.filter;
+            const isTopicsView = this.closest('#topics-view');
+
+            if (isTopicsView) {
+                 document.querySelectorAll('#topics-view .kanban-card').forEach(card => {
+                    card.style.display = (activeFilter === 'todos' || card.dataset.status === activeFilter) ? 'flex' : 'none';
+                 });
+            } else {
+                const searchTerm = document.getElementById('chat-search-bar').value.toLowerCase();
+                document.querySelectorAll('.chat-list .chat-item').forEach(item => {
+                    const nameMatch = item.dataset.senderName.toLowerCase().includes(searchTerm);
+                    const statusMatch = (activeFilter === 'todos' || item.dataset.status === activeFilter);
+                    item.style.display = (nameMatch && statusMatch) ? 'flex' : 'none';
+                });
+            }
+        });
+    });
+
+    document.getElementById('chat-search-bar')?.addEventListener('input', () => {
+        document.querySelector('#inbox-view .chat-filters .filter-btn.active').click();
+    });
+
+    document.querySelectorAll('.chat-item, #topics-view .kanban-card').forEach(item => {
+        item.addEventListener('click', () => openConversation(item.dataset.senderId, item.dataset.senderName));
+    });
+
+    // --- LÓGICA DE DRAG-AND-DROP PARA EL KANBAN (CORREGIDA Y DEFINITIVA) ---
+    let draggedCard = null;
+    document.querySelectorAll('#topics-view .kanban-card').forEach(card => {
+        card.addEventListener('dragstart', (e) => {
+            draggedCard = e.target.closest('.kanban-card');
+        });
+        card.addEventListener('dragend', () => {
+            draggedCard = null;
+        });
+    });
+
+    document.querySelectorAll('#topics-view .kanban-column').forEach(column => {
+        column.addEventListener('dragover', e => {
+            e.preventDefault();
+            column.classList.add('drag-over');
+        });
+        column.addEventListener('dragleave', () => {
+            column.classList.remove('drag-over');
+        });
+        column.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            column.classList.remove('drag-over');
+            if (draggedCard) {
+                const targetColumn = e.target.closest('.kanban-column');
+                if (targetColumn) {
+                    // Mueve la tarjeta en la interfaz de inmediato.
+                    targetColumn.querySelector('.kanban-cards-container').appendChild(draggedCard);
+
+                    const senderId = draggedCard.dataset.senderId;
+                    const newStage = targetColumn.dataset.stage;
+
+                    // Actualiza el backend en segundo plano.
+                    try {
+                        const response = await fetch(`${BACKEND_URL}/update_stage.php`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ sender_id: senderId, new_stage: newStage })
+                        });
+                        if (!response.ok) throw new Error('Falló la actualización en el servidor.');
+                        
+                        // Actualizamos el estado de la tarjeta para consistencia.
+                        draggedCard.dataset.topicStage = newStage;
+                    } catch (err) {
+                        console.error('Error al actualizar etapa:', err);
+                        alert('No se pudo guardar el cambio. Por favor, recarga la página.');
+                    }
+                }
+            }
+        });
+    });
+}
+
+async function loadAndRenderCustomerDetails(senderId) {
+    const container = document.getElementById('customer-details-container');
+    if (!container) return;
+    container.innerHTML = 'Cargando...';
+    try {
+        const response = await fetch(`${BACKEND_URL}/get_customer_details.php?sender_id=${senderId}`, { credentials: 'include' });
+        const details = await response.json();
+        
+        // Función para renderizar el HTML de los detalles
+        const renderDetails = (d) => `
+            <div class="detail-item" data-field="name" title="Haz clic para editar">
+                <i class="fas fa-user"></i><span>${d.name || 'Sin nombre (clic para añadir)'}</span>
+            </div>
+            <div class="detail-item" data-field="email" title="Haz clic para editar">
+                <i class="fas fa-envelope"></i><span>${d.email || 'Sin email (clic para añadir)'}</span>
+            </div>
+            <div class="detail-item" data-field="phone" title="Haz clic para editar">
+                <i class="fas fa-phone"></i><span>${d.phone || 'Sin teléfono (clic para añadir)'}</span>
+            </div>
+            <div class="detail-item" data-field="address" title="Haz clic para editar">
+                <i class="fas fa-map-marker-alt"></i><span>${d.address || 'Sin dirección (clic para añadir)'}</span>
+            </div>
+        `;
+
+        container.innerHTML = renderDetails(details);
+
+        // Añadimos el listener para hacer los campos editables
+        container.querySelectorAll('.detail-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const field = item.dataset.field;
+                const span = item.querySelector('span');
+                const currentValue = span.textContent.startsWith('Sin ') ? '' : span.textContent;
+                
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.value = currentValue;
+                input.className = 'detail-input-edit'; // Puedes añadir estilos para esto
+                
+                span.style.display = 'none';
+                item.appendChild(input);
+                input.focus();
+
+                const saveChanges = async () => {
+                    const newValue = input.value.trim();
+                    span.textContent = newValue || `Sin ${field.replace('_', ' ')} (clic para añadir)`;
+                    span.style.display = '';
+                    input.remove();
+
+                    // Solo enviamos la actualización si el valor cambió
+                    if (newValue !== currentValue) {
+                        try {
+                            const updateResponse = await fetch(`${BACKEND_URL}/update_customer_details.php`, {
+                                method: 'POST',
+                                credentials: 'include',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    sender_id: senderId,
+                                    details: { ['customer_' + field]: newValue }
+                                })
+                            });
+                            const result = await updateResponse.json();
+                            if (!updateResponse.ok) {
+                                alert(result.message); // Muestra el error si algo falla
+                            }
+                        } catch (err) {
+                            console.error(`Error al actualizar ${field}:`, err);
+                            alert('Error de conexión al guardar los cambios.');
+                        }
+                    }
+                };
+
+                input.addEventListener('blur', saveChanges);
+                input.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        input.blur(); // Llama a saveChanges
+                    }
+                });
+            });
+        });
+
+    } catch (err) {
+        console.error('Error al cargar detalles del cliente:', err);
+        container.innerHTML = '<p style="color:red;">Error al cargar detalles.</p>';
+    }
+}
+
+// (Busca la función openConversation en tu archivo lyav1.html y reemplázala por esta)
+
+async function openConversation(senderId, senderName, salesStage) {
+    const chatViewsContainer = document.getElementById('chat-views-container');
+    const conversationView = document.getElementById('conversation-view');
+    if (!chatViewsContainer || !conversationView) return;
+
+    chatViewsContainer.style.display = 'none';
+    conversationView.style.display = 'flex';
+    conversationView.innerHTML = `<p style="padding:30px;">Cargando mensajes de ${senderName}...</p>`;
+
+    try {
+        // PEGA ESTE CÓDIGO EN SU LUGAR
+      const response = await fetch(`${BACKEND_URL}/get_messages.php?sender_id=${encodeURIComponent(senderId)}`);
+      const data = await response.json();
+      const messages = data.messages; // Extraemos los mensajes del objeto de respuesta
+      const orderHistory = data.orders || []; // Capturamos el nuevo array de órdenes
+      const orderStage = data.order_stage; // Extraemos la etapa de la orden
+      const latestOrderId = data.latest_order_id;
+
+        // --- INICIO DE LA MODIFICACIÓN: Generar HTML del historial con CARDS ---
+    const historyHtml = orderHistory.length > 0 ? orderHistory.map(order => {
+    const formattedDate = formatOrderDate(order.created_at);
+    const iconClass = STAGE_ICONS[order.order_stage] || 'fa-question-circle';
+
+    return `<div class="history-card" data-order-id="${order.id}">
+                <i class="fas ${iconClass} history-card-icon"></i>
+                <div class="history-card-details">
+                    <strong>#${order.order_number}</strong>
+                    <span>${formattedDate} - ${order.order_stage}</span>
+                </div>
+            </div>`;
+}).join('') : '<p style="font-size:13px; color:var(--secondary-text); text-align:center; padding: 10px;">Sin órdenes</p>';
+
+// --- FIN DE LA MODIFICACIÓN ---
+
+        conversationView.innerHTML = `
+            <div class="conversation-main">
+                <div class="conversation-header is-clickable" data-sender-id="${senderId}"><button class="back-btn"><i class="fas fa-arrow-left"></i></button><img src="https://ui-avatars.com/api/?name=${encodeURIComponent((senderName||'??').substring(0,2))}&background=7A5AF5&color=fff" class="profile-pic"><strong>${senderName}</strong></div>
+                <div class="conversation-messages"></div>
+                <div class="conversation-input-area"><div class="emoji-panel" style="display:none;">${['😀','😂','😍','🤔','👍','🙏','🎉','🔥','💯','👋','❤️','✅'].map(e=>`<span class="emoji-item">${e}</span>`).join('')}</div><div class="saved-replies-panel" style="display:none;"><ul class="reply-list"><li class="reply-item" data-text="¡Hola! Gracias por contactarnos. ¿En qué podemos ayudarte hoy?"><strong>Saludo</strong><span>¡Hola! ...</span></li></ul></div><div class="conversation-input"><button class="input-action-btn" id="emoji-btn" title="Emoji"><i class="far fa-smile"></i></button><button class="input-action-btn" id="saved-reply-btn" title="Respuestas"><i class="fas fa-bolt"></i></button><button class="input-action-btn" id="attach-file-btn" title="Adjuntar"><i class="fas fa-paperclip"></i></button><input type="file" id="image-upload-input" accept="image/*" style="display: none;"><textarea class="message-input" placeholder="Escribe un mensaje..." rows="1"></textarea><button class="send-btn" title="Enviar"><i class="fas fa-paper-plane"></i></button></div></div>
+            </div>
+            <div class="product-panel"><h4><i class="fas fa-search"></i> Buscar Productos</h4><input type="text" id="product-search-input" placeholder="Buscar por nombre, SKU..."><div id="product-search-results"></div>
+            <h4 class="panel-section-title"><i class="fas fa-info-circle"></i> Detalles del Cliente</h4>
+            <div id="customer-details-container" class="customer-details-container"></div>
+
+            <h4 class="panel-section-title"><i class="fas fa-money-check-alt"></i> Datos del Pago</h4>
+<form id="payment-form" style="padding-top: 15px;">
+    <div class="form-group" style="margin-bottom: 15px;">
+        <label for="reference_number"># Comprobante / Referencia</label>
+        <input type="text" id="reference_number" name="reference_number">
+    </div>
+    <div class="form-group" style="margin-bottom: 15px;">
+        <label for="payment_method">Forma de Pago</label>
+        <select id="payment_method" name="payment_method" required>
+            <option value="Transferencia o depósito bancario">Transferencia o depósito</option>
+            <option value="Contra entrega">Contra entrega</option>
+            <option value="Tarjeta de crédito">Tarjeta de crédito</option>
+        </select>
+    </div>
+    <div class="form-group" style="margin-bottom: 15px;">
+        <label for="receipt_file">Adjuntar Boleta (Opcional)</label>
+        <input type="file" id="receipt_file" name="receipt_file" accept="image/*">
+    </div>
+    </form>
+
+            <h4 class="panel-section-title"><i class="fas fa-shopping-cart"></i> Carrito</h4><div id="cart-container" class="cart-container"></div></div>
+            
+
+           <div class="tracking-panel"><h4><i class="fas fa-history"></i> Historial</h4><div class="history-list">${historyHtml}</div></div>`;
+
+        const messagesBox = conversationView.querySelector('.conversation-messages');
+        const messageInput = conversationView.querySelector('.message-input');
+        const escapeHtml = s => (s ?? '').toString().replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'})[m]);
+        const scrollToBottom = () => messagesBox.scrollTop = messagesBox.scrollHeight;
+
+        const normalized = Array.isArray(messages) ? messages.map(m => ({ text: m.message_text ?? '', isUser: [true, 1, '1'].includes(m.is_from_user), type: m.message_type || 'text', url: m.media_url || null })) : [];
+        messagesBox.innerHTML = normalized.map(({ text, isUser, type, url }) => {
+            let bubbleContent = (type === 'image' && url) ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer"><img src="${escapeHtml(url)}" alt="Imagen enviada"></a>` : escapeHtml(text).replace(/\n/g, '<br>');
+            const extraClass = (type === 'image' && url) ? 'message--image' : '';
+            return `<div class="message ${isUser ? 'received' : 'sent'} ${extraClass}">${bubbleContent}</div>`;
+        }).join('');
+        scrollToBottom();
+
+        // --- LÓGICA DEL BUSCADOR DE PRODUCTOS (CORREGIDA) ---
+        const searchInput = conversationView.querySelector('#product-search-input');
+        const searchResultsContainer = conversationView.querySelector('#product-search-results');
+        if (searchInput && searchResultsContainer) {
+            searchInput.addEventListener('input', async (e) => {
+                const searchTerm = e.target.value;
+                if (searchTerm.length < 2) { searchResultsContainer.innerHTML = ''; return; }
+
+                const response = await fetch(`${BACKEND_URL}/search_products.php?term=${encodeURIComponent(searchTerm)}`, { credentials: 'include' });
+
+                const products = await response.json();
+                searchResultsContainer.innerHTML = products.length > 0 ? products.map(p => `
+                    <div class="product-search-item" data-name="${escapeHtml(p.name)}" data-price="${p.price}" data-sku="${escapeHtml(p.sku)}">
+                        <img src="${p.image_url || 'https://ui-avatars.com/api/?name=P&background=ddd&color=fff'}" alt="${p.name}">
+                        <div class="product-search-details"><strong>${p.name}</strong><span>Q${parseFloat(p.price).toFixed(2)} - Stock: ${p.stock}</span></div>
+                        <div class="product-search-actions">
+                            <button class="btn btn-secondary action-btn send-template-btn" title="Enviar como plantilla"><i class="fas fa-paper-plane"></i></button>
+                            <button class="btn btn-primary action-btn add-to-cart-btn" data-product-id="${p.id}" ${p.stock <= 0 ? 'disabled' : ''}><i class="fas fa-cart-plus"></i></button>
+                        </div>
+                    </div>`).join('') : '<p style="font-size:13px; color:#6c757d; text-align:center;">No se encontraron productos.</p>';
+
+                searchResultsContainer.querySelectorAll('.add-to-cart-btn').forEach(button => {
+                    button.addEventListener('click', async () => {
+                        button.disabled = true;
+                        await fetch(`${BACKEND_URL}/add_to_cart.php`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sender_id: senderId, product_id: button.dataset.productId }) });
+                        loadAndRenderCart(senderId);
+                        button.disabled = false;
+                    });
+                });
+
+                 searchResultsContainer.querySelectorAll('.send-template-btn').forEach(button => {
+                    button.addEventListener('click', () => {
+                        const item = button.closest('.product-search-item');
+                        const name = item.dataset.name;
+                        const price = parseFloat(item.dataset.price).toFixed(2);
+                        const sku = item.dataset.sku;
+                        const template = `¡Hola! Te comparto la información del producto:\n\n*${name}*\n*SKU:* ${sku}\n*Precio:* Q${price}\n\nQuedo a tus órdenes para cualquier consulta.`;
+                        messageInput.value = template;
+                        messageInput.focus();
+                        messageInput.dispatchEvent(new Event('input'));
+                    });
+                });
+            });
+        }
+
+        // --- LLAMADAS A FUNCIONES ---
+        loadAndRenderCart(senderId);
+        loadAndRenderCustomerDetails(senderId); 
+
+        // --- OTROS LISTENERS ---
+        conversationView.querySelector('.back-btn').addEventListener('click', () => {
+            document.getElementById('conversation-view').style.display = 'none';
+            document.getElementById('chat-views-container').style.display = 'flex';
+            loadAndRenderChats();
+        });
+
+        // =======================================================================
+        // === INICIO DEL CÓDIGO INSERTADO =======================================
+        // =======================================================================
+
+        // --- LÓGICA PARA ENVIAR MENSAJES ---
+        const sendBtn = conversationView.querySelector('.send-btn');
+        
+       // REEMPLAZA la función handleSendMessage existente con esta:
+const handleSendMessage = async (messagePayload) => {
+    const { message_type, reply_text, media_url } = messagePayload;
+
+    if ((message_type === 'text' && !reply_text) || (message_type === 'image' && !media_url)) {
+        return; // No envíes mensajes vacíos o imágenes sin URL
+    }
+
+    sendBtn.disabled = true;
+    const tempId = `temp_${Date.now()}`;
+
+    // Muestra un mensaje temporal en el chat
+    let tempMessageHtml = '';
+    if (message_type === 'text') {
+        tempMessageHtml = `<div class="message sent" id="${tempId}">${escapeHtml(reply_text).replace(/\n/g, '<br>')}</div>`;
+    } else if (message_type === 'image') {
+        tempMessageHtml = `<div class="message sent message--image" id="${tempId}"><img src="${media_url}" style="opacity: 0.5; max-width: 200px; border-radius: 15px;" alt="Enviando..."></div>`;
+    }
+
+    messagesBox.innerHTML += tempMessageHtml;
+    messagesBox.scrollTop = messagesBox.scrollHeight;
+    if (message_type === 'text') {
+        messageInput.value = '';
+        messageInput.style.height = 'auto';
+    }
+
+    try {
+        const response = await fetch(`${BACKEND_URL}/send_reply.php`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sender_id: senderId, ...messagePayload })
+        });
+        if (!response.ok) {
+            const errorResult = await response.json();
+            throw new Error(errorResult.message || 'Error del servidor');
+        }
+        const tempImg = document.getElementById(tempId)?.querySelector('img');
+        if (tempImg) tempImg.style.opacity = '1';
+
+    } catch (err) {
+        console.error('Error al enviar mensaje:', err);
+        const tempEl = document.getElementById(tempId);
+        if(tempEl) {
+            tempEl.style.backgroundColor = '#ff4d4d';
+            tempEl.title = `Error: ${err.message || 'No se pudo enviar'}`;
+        }
+    } finally {
+        sendBtn.disabled = false;
+    }
+};
+
+        sendBtn.addEventListener('click', () => handleSendMessage({ message_type: 'text', reply_text: messageInput.value.trim() }));
+        messageInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSendMessage({ message_type: 'text', reply_text: messageInput.value.trim() });
+            }
+        });
+
+        messageInput.addEventListener('input', () => {
+            messageInput.style.height = 'auto';
+            messageInput.style.height = (messageInput.scrollHeight) + 'px';
+        });
+
+        // --- LÓGICA PARA LOS BOTONES DE ACCIÓN (EMOJI, ADJUNTAR, ETC.) ---
+        const emojiBtn = conversationView.querySelector('#emoji-btn');
+        const emojiPanel = conversationView.querySelector('.emoji-panel');
+        const savedReplyBtn = conversationView.querySelector('#saved-reply-btn');
+        const savedRepliesPanel = conversationView.querySelector('.saved-replies-panel');
+        const attachFileBtn = conversationView.querySelector('#attach-file-btn');
+        const imageUploadInput = conversationView.querySelector('#image-upload-input');
+
+        const togglePanel = (panel) => {
+            panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+        };
+
+        if (emojiBtn && emojiPanel) {
+            emojiBtn.addEventListener('click', () => togglePanel(emojiPanel));
+            emojiPanel.querySelectorAll('.emoji-item').forEach(emoji => {
+                emoji.addEventListener('click', () => {
+                    messageInput.value += emoji.textContent;
+                    messageInput.focus();
+                });
+            });
+        }
+
+        if (savedReplyBtn && savedRepliesPanel) {
+            savedReplyBtn.addEventListener('click', () => togglePanel(savedRepliesPanel));
+        }
+
+        if (attachFileBtn && imageUploadInput) {
+
+        // AÑADE este código para manejar la subida de imágenes
+
+          
+
+          // AÑADE ESTE BLOQUE PARA MANEJAR LA SELECCIÓN DE IMAGEN
+if (imageUploadInput) {
+    imageUploadInput.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        // Muestra un mensaje temporal de "Subiendo..."
+        const tempId = `temp_img_${Date.now()}`;
+        messagesBox.innerHTML += `<div class="message sent" id="${tempId}"><i>Subiendo imagen...</i></div>`;
+        messagesBox.scrollTop = messagesBox.scrollHeight;
+
+        const formData = new FormData();
+        formData.append('image', file);
+
+        try {
+            // Sube la imagen a ImgBB
+            const response = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
+                method: 'POST',
+                body: formData
+            });
+            const result = await response.json();
+
+            document.getElementById(tempId).remove(); // Elimina el mensaje "Subiendo..."
+
+            if (result.success) {
+                // Si la subida es exitosa, llama a la función para ENVIAR la imagen
+                handleSendMessage({
+                    message_type: 'image',
+                    media_url: result.data.url
+                });
+            } else {
+                throw new Error(result.error.message);
+            }
+        } catch (err) {
+            console.error('Error al subir imagen a ImgBB:', err);
+            const tempEl = document.getElementById(tempId);
+            tempEl.textContent = 'Error al subir la imagen.';
+            tempEl.style.color = 'red';
+        } finally {
+            e.target.value = ''; // Limpia el input para poder seleccionar la misma imagen otra vez
+        }
+    });
+}
+            attachFileBtn.addEventListener('click', () => imageUploadInput.click());
+        }
+
+        // --- LÓGICA DEL TRACKING DEL CLIENTE ---
+        conversationView.querySelectorAll('.tracking-item').forEach(item => {
+            item.addEventListener('click', async () => {
+                const newStage = item.dataset.stageName;
+                if (!newStage || newStage === salesStage) return;
+
+                try {
+    // Llamamos al SCRIPT CORRECTO con el ID DE LA ORDEN.
+    const response = await fetch(`${BACKEND_URL}/update_order_stage.php`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order_id: latestOrderId, new_stage: newStage })
+    });
+
+    if (response.ok) {
+        // Recargamos la conversación para ver el cambio reflejado.
+        openConversation(senderId, senderName);
+    } else {
+        alert('No se pudo actualizar la etapa de la orden.');
+    }
+} catch (err) {
+    console.error("Error al actualizar etapa de la orden:", err);
+    alert("Error de conexión al actualizar la etapa.");
+}
+            });
+        });
+        
+        // =======================================================================
+        // === FIN DEL CÓDIGO INSERTADO ==========================================
+        // =======================================================================
+    
+
+    } catch (err) {
+        console.error('Error al abrir conversación:', err);
+        conversationView.innerHTML = `<div>Error al cargar mensajes.</div>`;
+    }
+
+    conversationView.querySelectorAll('.history-card').forEach(item => {
+    item.addEventListener('click', () => {
+        const orderId = item.dataset.orderId;
+        if (!orderId) return;
+
+        // 1. Cambia el menú lateral a la sección de "Órdenes".
+        navItems.forEach(i => i.classList.remove('active'));
+        document.querySelector('.nav-item[data-content="ordenes"]').classList.add('active');
+
+        // 2. Carga el contenido de la sección de órdenes.
+        updateContent('ordenes');
+
+        // 3. Espera un instante y luego abre directamente el detalle de la orden.
+        setTimeout(() => {
+            openOrderDetailView(orderId);
+        }, 200); // Un pequeño retardo para asegurar que la vista cargue.
+    });
+});
+}
+
+    // AÑADE ESTA NUEVA FUNCIÓN COMPLETA
+// REEMPLAZA LA FUNCIÓN loadAndRenderCart COMPLETA CON ESTA VERSIÓN
+async function loadAndRenderCart(senderId) {
+    const cartContainer = document.getElementById('cart-container');
+    if (!cartContainer) return;
+
+    cartContainer.innerHTML = '<p>Cargando carrito...</p>';
+
+    try {
+        const response = await fetch(`${BACKEND_URL}/get_cart_products.php?sender_id=${senderId}`, {credentials: 'include'});
+        const cartProducts = await response.json();
+
+        if (cartProducts.length === 0) {
+            cartContainer.innerHTML = '<p style="font-size:13px; color:#6c757d; text-align:center;">El carrito está vacío.</p>';
+            return;
+        }
+
+        let total = 0;
+        const cartHtml = cartProducts.map(p => {
+            const subtotal = parseFloat(p.price) * parseInt(p.quantity);
+            total += subtotal;
+            return `
+                <div class="cart-item" data-product-id="${p.id}">
+                    <img src="${p.image_url || 'https://ui-avatars.com/api/?name=P&background=ddd&color=fff'}" alt="${p.name}" class="cart-item-img">
+                    <div class="cart-item-details">
+                        <strong>${p.name}</strong>
+                        <span>Q${parseFloat(p.price).toFixed(2)}</span>
+                    </div>
+                    <div class="cart-item-actions">
+                        <div class="quantity-controls">
+                            <button class="quantity-btn decrease-qty-btn" data-product-id="${p.id}">-</button>
+                            <span>${p.quantity}</span>
+                            <button class="quantity-btn increase-qty-btn" data-product-id="${p.id}">+</button>
+                        </div>
+                        <button class="delete-cart-item-btn" data-product-id="${p.id}" title="Eliminar producto"><i class="fas fa-trash-alt"></i></button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        const totalHtml = `<div class="cart-total"><span>Total:</span>Q${total.toFixed(2)}</div>`;
+        const createOrderBtnHtml = `<button id="create-order-btn" class="btn btn-primary create-order-btn"><i class="fas fa-check"></i> Crear Orden</button>`;
+
+        cartContainer.innerHTML = cartHtml + totalHtml + createOrderBtnHtml;
+
+        // --- Lógica para los nuevos botones ---
+        cartContainer.querySelectorAll('.increase-qty-btn').forEach(button => {
+            button.addEventListener('click', () => handleUpdateQuantity(senderId, button.dataset.productId, 'increase'));
+        });
+        cartContainer.querySelectorAll('.decrease-qty-btn').forEach(button => {
+            button.addEventListener('click', () => handleUpdateQuantity(senderId, button.dataset.productId, 'decrease'));
+        });
+        cartContainer.querySelectorAll('.delete-cart-item-btn').forEach(button => {
+            button.addEventListener('click', () => handleDeleteFromCart(senderId, button.dataset.productId));
+        });
+        
+        const createOrderBtn = document.getElementById('create-order-btn');
+        if(createOrderBtn) {
+            createOrderBtn.addEventListener('click', () => handleCreateOrder(senderId));
+        }
+
+    } catch (err) {
+        console.error('Error al cargar el carrito:', err);
+        cartContainer.innerHTML = '<p style="color:red;">Error al cargar carrito.</p>';
+    }
+}
+
+async function handleUpdateQuantity(senderId, productId, action) {
+    try {
+        await fetch(`${BACKEND_URL}/update_cart_quantity.php`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sender_id: senderId, product_id: productId, action: action })
+        });
+        loadAndRenderCart(senderId);
+    } catch (err) {
+        console.error('Error al actualizar cantidad:', err);
+        alert('Error de conexión al actualizar la cantidad.');
+    }
+}
+
+async function handleDeleteFromCart(senderId, productId) {
+    if (confirm('¿Estás seguro de que quieres eliminar este producto del carrito?')) {
+        try {
+            await fetch(`${BACKEND_URL}/delete_from_cart.php`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sender_id: senderId, product_id: productId })
+            });
+            loadAndRenderCart(senderId);
+        } catch (err) {
+            console.error('Error al eliminar del carrito:', err);
+            alert('Error de conexión al eliminar el producto.');
+        }
+    }
+}
+// FIN DE LA NUEVA FUNCIÓN
+
+// AÑADE ESTAS DOS NUEVAS FUNCIONES
+
+// AÑADE ESTA NUEVA FUNCIÓN
+async function handleCreateOrder(senderId) {
+    if (!confirm('¿Estás seguro de que quieres crear una orden con los datos actuales? Esta acción vaciará el carrito.')) {
+        return;
+    }
+
+    const button = document.getElementById('create-order-btn');
+    const paymentForm = document.getElementById('payment-form');
+    if (!paymentForm) {
+        alert('Error: No se encontró el formulario de pago.');
+        return;
+    }
+    
+    button.disabled = true;
+    button.textContent = 'Creando...';
+
+    // Usamos FormData para poder enviar el archivo de imagen
+    const formData = new FormData();
+    formData.append('sender_id', senderId);
+    formData.append('reference_number', paymentForm.querySelector('#reference_number').value);
+    formData.append('payment_method', paymentForm.querySelector('#payment_method').value);
+    
+    const receiptFile = paymentForm.querySelector('#receipt_file').files[0];
+    if (receiptFile) {
+        formData.append('receipt_file', receiptFile);
+    }
+
+    try {
+        const response = await fetch(`${BACKEND_URL}/create_order.php`, {
+            method: 'POST',
+            credentials: 'include',
+            body: formData // Ya no enviamos JSON, enviamos FormData
+        });
+
+        const result = await response.json();
+        if (!response.ok) {
+            throw new Error(result.message);
+        }
+
+        alert(`¡Orden creada exitosamente! Número de orden: ${result.order_number}`);
+        loadAndRenderCart(senderId); // Refresca el carrito (que ahora estará vacío)
+        paymentForm.reset(); // Limpia el formulario de pago
+
+    } catch (err) {
+        console.error('Error al crear la orden:', err);
+        alert('Error: ' + err.message);
+    } finally {
+        button.disabled = false;
+        button.textContent = 'Crear Orden';
+    }
+}
+
+//...
+// Reemplaza esta función completa en lyav1.html
+// Reemplaza esta función completa en tu archivo lyav1.html
+
+async function loadAndRenderOrders() {
+    const listWrapper = document.getElementById('orders-list-wrapper');
+    const kanbanContainer = document.getElementById('orders-kanban-container');
+    const detailContainer = document.getElementById('order-detail-container');
+    const viewSwitcher = document.querySelector('#orders-view .view-switcher');
+    const filterBar = document.getElementById('orders-filter-bar');
+
+    if (!listWrapper || !kanbanContainer || !detailContainer || !viewSwitcher || !filterBar) return;
+
+    viewSwitcher.style.display = 'flex';
+    filterBar.style.display = 'grid';
+    listWrapper.style.display = 'block';
+    kanbanContainer.style.display = 'none';
+    detailContainer.style.display = 'none';
+    listWrapper.querySelector('#orders-list-container').innerHTML = '<p>Cargando órdenes...</p>';
+
+    viewSwitcher.querySelector('[data-view="orders-list"]').classList.add('active');
+    viewSwitcher.querySelector('[data-view="orders-kanban"]').classList.remove('active');
+
+    const getFilters = () => {
+        const params = new URLSearchParams();
+        const filters = {
+            status: document.getElementById('filter-status').value,
+            stage: document.getElementById('filter-stage').value,
+            product: document.getElementById('filter-product').value,
+            date_from: document.getElementById('filter-date-from').value,
+            date_to: document.getElementById('filter-date-to').value,
+            payment_method: document.getElementById('filter-payment-method').value,
+            receipt_status: document.getElementById('filter-receipt-status').value
+        };
+        for (const key in filters) { if (filters[key]) params.append(key, filters[key]); }
+        return params.toString();
+    };
+
+    try {
+        const query = getFilters();
+        const response = await fetch(`${BACKEND_URL}/get_orders.php?${query}`);
+        const orders = await response.json();
+
+        const listContainer = document.getElementById('orders-list-container');
+        if (orders.length === 0) {
+            listContainer.innerHTML = '<p>No se encontraron órdenes con los filtros seleccionados.</p>';
+        } else {
+            const tableHtml = `
+            <table class="orders-table">
+                <thead><tr><th>Fecha de Creación</th><th># Orden</th><th>Cliente</th><th>Total</th><th>Etapa</th><th>Forma de Pago</th><th>Estado Comprobante</th></tr></thead>
+                <tbody>
+                    ${orders.map(o => `
+                        <tr data-order-id="${o.id}">
+                            <td>${o.created_at_formatted}</td>
+                            <td><strong>${o.order_number}</strong></td>
+                            <td>${o.customer_name || 'N/A'}</td>
+                            <td>Q${parseFloat(o.total_amount).toFixed(2)}</td>
+                            <td><span class="filter-btn" style="cursor:default; font-size:12px; padding: 4px 8px;">${o.order_stage}</span></td>
+                            <td>${o.payment_method || 'N/A'}</td>
+                            <td>${o.receipt_status || 'N/A'}</td>
+                        </tr>`).join('')}
+                </tbody>
+            </table>`;
+            listContainer.innerHTML = tableHtml;
+            listContainer.querySelectorAll('tr[data-order-id]').forEach(row => {
+                row.addEventListener('click', () => openOrderDetailView(row.dataset.orderId));
+            });
+        }
+
+        const board = kanbanContainer.querySelector('.kanban-board');
+        if (board) {
+            board.querySelectorAll('.kanban-cards-container').forEach(c => c.innerHTML = '');
+            orders.forEach(order => {
+                const column = board.querySelector(`.kanban-column[data-stage="${order.order_stage}"] .kanban-cards-container`);
+                if (column) {
+                    const card = document.createElement('div');
+                    card.className = 'kanban-card';
+                    card.draggable = true;
+                    card.dataset.orderId = order.id;
+                    card.innerHTML = `<img src="https://ui-avatars.com/api/?name=${(order.customer_name || '??').substring(0, 2).toUpperCase()}&background=7A5AF5&color=fff" class="profile-pic">
+                                      <div><strong>${order.customer_name || 'N/A'}</strong><p class="chat-message">Orden #${order.order_number}</p></div>`;
+                    column.appendChild(card);
+                }
+            });
+            kanbanContainer.querySelectorAll('.kanban-card').forEach(card => {
+                card.addEventListener('click', () => openOrderDetailView(card.dataset.orderId));
+            });
+
+            let draggedOrderCard = null;
+
+        kanbanContainer.querySelectorAll('.kanban-card').forEach(card => {
+            card.addEventListener('dragstart', (e) => {
+                draggedOrderCard = e.target.closest('.kanban-card');
+            });
+            card.addEventListener('dragend', () => {
+                draggedOrderCard = null;
+            });
+        });
+
+        kanbanContainer.querySelectorAll('.kanban-column').forEach(column => {
+            column.addEventListener('dragover', e => {
+                e.preventDefault();
+                column.classList.add('drag-over');
+            });
+            column.addEventListener('dragleave', () => {
+                column.classList.remove('drag-over');
+            });
+            column.addEventListener('drop', async (e) => {
+                e.preventDefault();
+                column.classList.remove('drag-over');
+                if (draggedOrderCard) {
+                    const targetColumn = e.target.closest('.kanban-column');
+                    if (targetColumn) {
+                        // 1. Mueve la tarjeta en la interfaz inmediatamente para una respuesta visual rápida.
+                        targetColumn.querySelector('.kanban-cards-container').appendChild(draggedOrderCard);
+
+                        const orderId = draggedOrderCard.dataset.orderId;
+                        const newStage = targetColumn.dataset.stage;
+
+                        // 2. Actualiza el cambio en el servidor en segundo plano.
+                        try {
+                            const response = await fetch(`${BACKEND_URL}/update_order_stage.php`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ order_id: orderId, new_stage: newStage })
+                            });
+
+                            if (!response.ok) {
+                                throw new Error('Falló la actualización en el servidor.');
+                            }
+                            // Opcional: podrías mostrar una pequeña notificación de éxito aquí.
+                        } catch (err) {
+                            console.error('Error al actualizar la etapa de la orden:', err);
+                            alert('No se pudo guardar el cambio. Por favor, recarga la página.');
+                            // Si falla, podrías revertir el movimiento de la tarjeta a su columna original.
+                        }
+                    }
+                }
+            });
+        });
+        }
+
+        viewSwitcher.querySelectorAll('.view-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                if (this.classList.contains('active')) return;
+                viewSwitcher.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                const view = this.dataset.view;
+                listWrapper.style.display = view === 'orders-list' ? 'block' : 'none';
+                filterBar.style.display = view === 'orders-list' ? 'grid' : 'none';
+                kanbanContainer.style.display = view === 'orders-kanban' ? 'flex' : 'none';
+            });
+        });
+
+    } catch (err) {
+        console.error("Error al cargar órdenes:", err);
+        document.getElementById('orders-list-container').innerHTML = '<p style="color:red;">Error al cargar la lista de órdenes.</p>';
+    }
+}
+
+// AÑADE ESTA NUEVA FUNCIÓN (o reemplázala si ya existe) para manejar la vista de detalle
+async function openOrderDetailView(orderId) {
+    const listWrapper = document.getElementById('orders-list-wrapper');
+    const kanbanContainer = document.getElementById('orders-kanban-container');
+    const detailContainer = document.getElementById('order-detail-container');
+    const viewSwitcher = document.querySelector('#orders-view .view-switcher');
+    const filterBar = document.getElementById('orders-filter-bar');
+
+    if (!listWrapper || !kanbanContainer || !detailContainer || !viewSwitcher || !filterBar) return;
+
+    listWrapper.style.display = 'none';
+    kanbanContainer.style.display = 'none';
+    viewSwitcher.style.display = 'none';
+    filterBar.style.display = 'none';
+    detailContainer.style.display = 'block';
+    detailContainer.innerHTML = `<div style="padding: 20px;">Cargando detalles de la orden...</div>`;
+
+    try {
+        const detailResponse = await fetch(`${BACKEND_URL}/get_order_details.php?order_id=${orderId}`);
+        if (!detailResponse.ok) throw new Error('Respuesta del servidor no válida');
+
+        const { details, items } = await detailResponse.json();
+
+        const itemsHtml = items.map(item => `
+            <tr>
+                <td>${item.product_name}</td>
+                <td>${item.quantity}</td>
+                <td>Q${parseFloat(item.price_at_sale).toFixed(2)}</td>
+                <td>Q${(item.quantity * item.price_at_sale).toFixed(2)}</td>
+            </tr>`).join('');
+
+        const orderDetailHtml = `
+            <div class="order-detail-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <button class="back-btn"><i class="fas fa-arrow-left"></i></button>
+                    <strong>Detalles de la Orden #${details.order_number.toUpperCase()}</strong>
+                </div>
+                <button class="btn btn-primary" id="view-chat-btn"><i class="fas fa-comments"></i> Ver Chat</button>
+            </div>
+            <div style="display: flex; gap: 30px; padding: 30px;">
+                <div style="flex: 2;">
+                    <h4>Productos en la Orden</h4>
+                    <table class="orders-table"><thead><tr><th>Producto</th><th>Cantidad</th><th>Precio Unit.</th><th>Subtotal</th></tr></thead><tbody>${itemsHtml}</tbody></table>
+                    <h3 style="text-align: right; margin-top: 20px;">Total: Q${parseFloat(details.total_amount).toFixed(2)}</h3>
+                </div>
+                <div style="flex: 1; border-left: 1px solid #f0f0f0; padding-left: 30px;">
+                    <h4>Detalles del Cliente</h4>
+                    <p><i class="fas fa-user fa-fw"></i> ${details.customer_name || 'N/A'}</p>
+                    <p><i class="fas fa-envelope fa-fw"></i> ${details.customer_email || 'N/A'}</p>
+                    <p><i class="fas fa-phone fa-fw"></i> ${details.customer_phone || 'N/A'}</p>
+                    <p><i class="fas fa-map-marker-alt fa-fw"></i> ${details.customer_address || 'N/A'}</p>
+                    <hr>
+                    <h4>Detalles del Pago</h4>
+                    <p><strong>Forma de pago:</strong> ${details.payment_method || 'N/A'}</p>
+                    <p><strong># Comprobante:</strong> ${details.reference_number || 'N/A'}</p>
+                    ${details.receipt_url ? `<p><a href="${details.receipt_url}" target="_blank">Ver boleta de pago</a></p>` : ''}
+                    <p><strong>Estado:</strong> ${details.receipt_status || 'Pendiente'}</p>
+                </div>
+            </div>`;
+        detailContainer.innerHTML = orderDetailHtml;
+
+        detailContainer.querySelector('.back-btn').addEventListener('click', loadAndRenderOrders);
+
+        // Lógica para el botón de "Ver Chat" que faltaba
+        detailContainer.querySelector('#view-chat-btn').addEventListener('click', () => {
+            if (details && details.sender_id) {
+                // 1. Cambia el menú lateral a la sección de "Chats"
+                navItems.forEach(i => i.classList.remove('active'));
+                document.querySelector('.nav-item[data-content="chats"]').classList.add('active');
+                
+                // 2. Carga el contenido de la sección de chats
+                updateContent('chats');
+                
+                // 3. Espera un instante y luego abre la conversación correcta
+                setTimeout(() => openConversation(details.sender_id, details.sender_name, null), 100);
+            } else {
+                alert('No se pudo encontrar la información del chat para esta orden.');
+            }
+        });
+        // El resto de la lógica para el botón "Ver Chat" se mantiene igual.
+
+    } catch (err) {
+        console.error("Error al mostrar detalle de orden:", err);
+        alert("Ocurrió un error al cargar el detalle de la orden.");
+        loadAndRenderOrders();
+    }
+}
+
+function setupOrderFilters() {
+    const filterBar = document.getElementById('orders-filter-bar');
+    if (!filterBar) return;
+
+    // Usamos una bandera para asegurarnos de que esto solo se ejecute una vez.
+    if (filterBar.dataset.listenersAttached) {
+        return;
+    }
+
+    const debounce = (func, delay) => {
+        let timeout;
+        return function(...args) {
+            clearTimeout(timeout);
+            timeout = setTimeout(() => func.apply(this, args), delay);
+        };
+    };
+
+    const debouncedLoad = debounce(loadAndRenderOrders, 400); // Espera 400ms después de teclear
+
+    filterBar.querySelectorAll('.filter-input').forEach(input => {
+        if (input.id === 'filter-product') {
+            input.addEventListener('input', debouncedLoad);
+        } else {
+            input.addEventListener('change', loadAndRenderOrders);
+        }
+    });
+
+    filterBar.dataset.listenersAttached = 'true';
+}
+//...
+
+// AÑADE ESTAS DOS NUEVAS FUNCIONES COMPLETAS
+async function loadAndRenderClients() {
+    const listContainer = document.getElementById('clients-list-container');
+    const detailContainer = document.getElementById('client-detail-container');
+    if (!listContainer) return;
+
+    listContainer.style.display = 'block';
+    detailContainer.style.display = 'none';
+    listContainer.innerHTML = '<p>Cargando clientes...</p>';
+
+    try {
+        const response = await fetch(`${BACKEND_URL}/get_clients.php`);
+        const clients = await response.json();
+        if (clients.length === 0) {
+            listContainer.innerHTML = '<p>Aún no tienes clientes (se crean con la primera orden).</p>';
+            return;
+        }
+        const tableHtml = `
+            <table class="clients-table">
+                <thead><tr><th>Nombre</th><th>Email</th><th>Teléfono</th></tr></thead>
+                <tbody>
+                    ${clients.map(c => `
+                        <tr data-client-id="${c.id}" 
+                            data-client-name="${(c.name || '').toLowerCase()}" 
+                            data-client-email="${(c.email || '').toLowerCase()}" 
+                            data-client-phone="${(c.phone || '').toLowerCase()}">
+                            <td><strong>${c.name}</strong></td>
+                            <td>${c.email}</td>
+                            <td>${c.phone || 'N/A'}</td>
+                        </tr>`).join('')}
+                </tbody>
+            </table>`;
+        listContainer.innerHTML = tableHtml;
+
+        // --- INICIO: Lógica del buscador de clientes ---
+        const searchBar = document.getElementById('client-search-bar');
+        if (searchBar) {
+            searchBar.addEventListener('input', (e) => {
+                const searchTerm = e.target.value.toLowerCase().trim();
+                document.querySelectorAll('#clients-list-container tbody tr').forEach(row => {
+                    const name = row.dataset.clientName;
+                    const email = row.dataset.clientEmail;
+                    const phone = row.dataset.clientPhone;
+
+                    if (name.includes(searchTerm) || email.includes(searchTerm) || phone.includes(searchTerm)) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+            });
+        }
+        // --- FIN: Lógica del buscador ---
+
+        listContainer.querySelectorAll('tr[data-client-id]').forEach(row => {
+            row.addEventListener('click', () => openClientView({ clientId: row.dataset.clientId }));
+        });
+    } catch (err) { console.error("Error al cargar clientes:", err); }
+}
+
+// REEMPLAZA LA FUNCIÓN openClientView COMPLETA CON ESTA
+async function openClientView({ clientId, clientEmail, senderId }) {
+    const contentArea = document.getElementById('content-area');
+    
+    let finalUrl = `${BACKEND_URL}/get_client_details.php`;
+const params = new URLSearchParams();
+
+if (clientId) {
+    params.append('client_id', clientId);
+} else if (clientEmail) {
+    params.append('client_email', clientEmail);
+} else if (senderId) {
+    params.append('sender_id', senderId);
+} else {
+    alert('No hay suficiente información para buscar al cliente.');
+    return;
+}
+finalUrl += `?${params.toString()}`;
+
+    try {
+        const response = await fetch(finalUrl);
+        const { details, orders, total_purchase_amount } = await response.json();
+
+        if (!details) {
+            alert('No se encontró un cliente asociado (recuerda que se crea con la primera orden).');
+            return;
+        }
+
+        document.querySelector('.main-header h1').textContent = 'Detalle del Cliente';
+        document.querySelector('.main-header p').textContent = details.name;
+        contentArea.innerHTML = `
+            <div id="clients-view" style="height: 100%;">
+                <div id="clients-list-container" style="display:none;"></div>
+                <div id="client-detail-container" style="height: 100%;"></div>
+            </div>`;
+
+        const detailContainer = document.getElementById('client-detail-container');
+        const profilePicName = details.sender_name || details.name;
+        const profilePicUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(profilePicName.substring(0, 2))}&background=7A5AF5&color=fff&size=80`;
+
+        const ordersHtml = orders.length > 0 ? orders.map(o => `
+                <tr data-order-id="${o.id}" data-order-number="${o.order_number}" style="cursor: pointer;" title="Ver detalles de la orden">
+                <td><strong>${o.order_number}</strong></td>
+                <td>Q${parseFloat(o.total_amount).toFixed(2)}</td>
+                <td>${o.created_at_formatted}</td>
+            </tr>`).join('') : '<tr><td colspan="3">Este cliente aún no tiene órdenes.</td></tr>';
+        
+        detailContainer.innerHTML = `
+            <div class="client-detail-view">
+                <div class="client-info-panel">
+                    <button class="back-btn" id="back-to-clients-list" title="Volver a la lista"><i class="fas fa-arrow-left"></i></button>
+                    <img src="${profilePicUrl}" class="profile-pic" alt="Avatar">
+                    <h3>${details.name}</h3>
+                    <p>${details.email}</p>
+                    <div class="client-total-purchase">
+                        <strong>Total Comprado:</strong> Q${parseFloat(total_purchase_amount).toFixed(2)}
+                    </div>
+                    <hr>
+                    <div class="detail-item"><i class="fas fa-phone"></i><span>${details.phone || 'N/A'}</span></div>
+                    <div class="detail-item"><i class="fas fa-map-marker-alt"></i><span>${details.address || 'N/A'}</span></div>
+                </div>
+                <div class="client-orders-panel">
+                    <h3>Historial de Órdenes</h3>
+                    <table class="clients-table">
+                        <thead><tr><th># Orden</th><th>Total</th><th>Fecha</th></tr></thead>
+                        <tbody>${ordersHtml}</tbody>
+                    </table>
+                </div>
+            </div>`;
+        
+        // Lógica para volver a la lista de clientes
+        document.getElementById('back-to-clients-list').addEventListener('click', () => {
+            navItems.forEach(i => i.classList.remove('active'));
+            const clientsNavItem = document.querySelector('.nav-item[data-content="clientes"]');
+            if (clientsNavItem) clientsNavItem.classList.add('active');
+            updateContent('clientes');
+        });
+// ▼▼▼ INICIO DEL NUEVO BLOQUE (MÁS SENCILLO) ▼▼▼
+// Lógica para ir a los detalles de la orden en su propia pestaña
+detailContainer.querySelectorAll('tr[data-order-id]').forEach(row => {
+    row.addEventListener('click', () => {
+        const orderId = row.dataset.orderId;
+
+        // 1. Cambiamos a la pestaña principal de "Órdenes"
+        navItems.forEach(i => i.classList.remove('active'));
+        document.querySelector('.nav-item[data-content="ordenes"]').classList.add('active');
+        updateContent('ordenes');
+
+        // 2. Esperamos un instante a que se cargue la tabla de órdenes
+        //    y luego simulamos un clic en la orden correcta.
+        setTimeout(() => {
+            const orderRowToClick = document.querySelector(`#orders-list-container .orders-table tr[data-order-id="${orderId}"]`);
+            if (orderRowToClick) {
+                orderRowToClick.click();
+            }
+        }, 200); // Un pequeño retardo para asegurar que todo cargue
+    });
+});
+// ▲▲▲ FIN DEL NUEVO BLOQUE ▲▲▲
+
+// Para poder restaurar los listeners, metemos la lógica en una función
+const setupOrderClickListeners = () => {
+    detailContainer.querySelectorAll('tr[data-order-id]').forEach(row => {
+        row.addEventListener('click', /* El manejador de eventos que acabamos de definir */);
+    });
+};
+// La redefinimos aquí para que el código sea autocontenido
+detailContainer.querySelectorAll('tr[data-order-id]').forEach(row => {
+    row.addEventListener('click', async function handler() { // 'handler' para poder referenciarla
+        const orderId = this.dataset.orderId;
+        const orderNumber = this.dataset.orderNumber;
+        const clientOrdersPanel = document.querySelector('.client-orders-panel');
+        if (!clientOrdersPanel) return;
+        const originalContent = clientOrdersPanel.innerHTML;
+        clientOrdersPanel.innerHTML = `<p>Cargando detalles de la orden #${orderNumber}...</p>`;
+        try {
+            const detailResponse = await fetch(`${BACKEND_URL}/get_order_details.php?order_id=${orderId}`);
+            const { details, items } = await detailResponse.json();
+            const itemsHtml = items.map(item => `...`).join(''); // acortado por brevedad
+            const orderDetailHtml = `...`; // acortado por brevedad
+            clientOrdersPanel.innerHTML = orderDetailHtml;
+            clientOrdersPanel.querySelector('#back-to-client-orders').addEventListener('click', () => {
+                clientOrdersPanel.innerHTML = originalContent;
+                detailContainer.querySelectorAll('tr[data-order-id]').forEach(r => r.addEventListener('click', handler));
+            });
+            clientOrdersPanel.querySelector('#view-chat-btn').addEventListener('click', () => {
+                // ... lógica para ir al chat ...
+            });
+        } catch (err) { /* ... manejo de errores ... */ }
+    });
+});
+
+    } catch (err) { console.error('Error al abrir la vista de cliente:', err); }
+}
+// FIN DE LA NUEVA FUNCIÓN
+// FIN DE LAS NUEVAS FUNCIONES
+
+async function loadAndRenderContabilidad() {
+    const listContainer = document.getElementById('payments-list-container');
+    const detailContainer = document.getElementById('payment-detail-container');
+    if (!listContainer) return;
+
+    listContainer.style.display = 'block';
+    detailContainer.style.display = 'none';
+    listContainer.innerHTML = '<p>Cargando registros contables...</p>';
+
+    try {
+        const response = await fetch(`${BACKEND_URL}/get_payments.php`);
+        const payments = await response.json();
+
+        if (payments.length === 0) {
+            listContainer.innerHTML = '<p>Aún no se ha registrado ningún pago.</p>';
+            return;
+        }
+
+        const tableHtml = `
+            <table class="orders-table">
+                <thead>
+                    <tr>
+                        <th># Comprobante</th><th>Cliente</th><th>Monto</th>
+                        <th>Forma de Pago</th><th>Fecha</th><th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${payments.map(p => `
+                        <tr data-payment-id="${p.id}" data-payment-method="${p.payment_method}" style="cursor:pointer;">
+                            <td><strong>${p.reference_number}</strong></td>
+                            <td>${p.customer_name || 'N/A'}</td>
+                            <td>Q${parseFloat(p.amount).toFixed(2)}</td>
+                            <td>${p.payment_method}</td>
+                            <td>${p.created_at_formatted}</td>
+                            <td>
+                                <span class="filter-btn ${p.status === 'Validado' ? 'active' : ''}">${p.status}</span>
+                            </td>
+                        </tr>`).join('')}
+                </tbody>
+            </table>`;
+        listContainer.innerHTML = tableHtml;
+        setupPaymentFiltersAndSearch(); // Implementaremos esta función
+        setupPaymentDetailClick(); // Y esta también
+
+    } catch (err) {
+        console.error("Error al cargar pagos:", err);
+        listContainer.innerHTML = '<p style="color:red;">Error al cargar la lista de pagos.</p>';
+    }
+}
+
+function setupPaymentFiltersAndSearch() {
+    const searchBar = document.getElementById('payment-search-bar');
+    const filterSelect = document.getElementById('payment-method-filter');
+
+    const applyFilters = () => {
+        const searchTerm = searchBar.value.toLowerCase().trim();
+        const selectedMethod = filterSelect.value;
+
+        document.querySelectorAll('#payments-list-container tbody tr').forEach(row => {
+            const refNumber = row.cells[0].textContent.toLowerCase();
+            const paymentMethod = row.dataset.paymentMethod;
+
+            const matchesSearch = refNumber.includes(searchTerm);
+            const matchesFilter = (selectedMethod === 'todos' || paymentMethod === selectedMethod);
+
+            row.style.display = (matchesSearch && matchesFilter) ? '' : 'none';
+        });
+    };
+
+    searchBar.addEventListener('input', applyFilters);
+    filterSelect.addEventListener('change', applyFilters);
+}
+
+function setupPaymentDetailClick() {
+    document.querySelectorAll('#payments-list-container tr[data-payment-id]').forEach(row => {
+        row.addEventListener('click', () => {
+            openPaymentDetailView(row.dataset.paymentId);
+        });
+    });
+}
+
+
+async function openPaymentDetailView(paymentId) {
+    const listContainer = document.getElementById('payments-list-container');
+    const detailContainer = document.getElementById('payment-detail-container');
+    
+    listContainer.style.display = 'none';
+    detailContainer.style.display = 'block';
+    detailContainer.innerHTML = '<p>Cargando detalles del pago...</p>';
+
+    try {
+        const response = await fetch(`${BACKEND_URL}/get_payment_details.php?payment_id=${paymentId}`);
+        const details = await response.json();
+
+        const detailHtml = `
+            <div class="order-detail-header" style="padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid #eee;">
+                <button class="back-btn" id="back-to-payments-list"><i class="fas fa-arrow-left"></i></button>
+                <strong>Detalle del Pago #${details.reference_number}</strong>
+            </div>
+            <div style="padding: 0 30px;">
+                <p><strong>Cliente:</strong> ${details.customer_name}</p>
+                <p><strong>Monto:</strong> Q${parseFloat(details.amount).toFixed(2)}</p>
+                <p><strong>Forma de Pago:</strong> ${details.payment_method}</p>
+                <p><strong>Estado:</strong> ${details.status}</p>
+                ${details.receipt_url ? `<p><strong>Boleta:</strong> <a href="${details.receipt_url}" target="_blank">Ver Imagen</a></p>` : ''}
+                <hr>
+                <div style="margin-top: 20px; display:flex; gap:10px;">
+                    <button class="btn btn-secondary" id="detail-view-chat-btn" data-sender-id="${details.sender_id}"><i class="fas fa-comments"></i> Ver Chat</button>
+                    ${details.client_id ? `<button class="btn btn-secondary" id="detail-view-client-btn" data-client-id="${details.client_id}"><i class="fas fa-user"></i> Ver Cliente</button>` : ''}
+                    ${details.status !== 'Validado' ? `<button class="btn btn-primary" id="validate-payment-btn" data-payment-id="${details.id}"><i class="fas fa-check-circle"></i> Marcar como Validado</button>` : ''}
+                </div>
+            </div>
+        `;
+        detailContainer.innerHTML = detailHtml;
+
+        // --- Event Listeners para los botones ---
+        document.getElementById('back-to-payments-list').addEventListener('click', () => {
+             loadAndRenderContabilidad();
+        });
+        
+        const validateBtn = document.getElementById('validate-payment-btn');
+        if (validateBtn) {
+            validateBtn.addEventListener('click', async () => {
+                if (!confirm('¿Estás seguro de que quieres validar este pago?')) return;
+                validateBtn.disabled = true;
+                validateBtn.textContent = 'Validando...';
+                try {
+                     const res = await fetch(`${BACKEND_URL}/validate_payment.php`, {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({ payment_id: paymentId })
+                     });
+                     if (!res.ok) throw new Error('Error del servidor al validar');
+                     alert('Pago validado con éxito.');
+                     openPaymentDetailView(paymentId); // Recargar la vista de detalles
+                } catch(err) {
+                    alert('Error al validar el pago.');
+                    validateBtn.disabled = false;
+                    validateBtn.textContent = 'Marcar como Validado';
+                }
+            });
+        }
+        
+        // ... Lógica para los botones de ver chat y ver cliente ...
+        
+    } catch (err) {
+        console.error("Error al cargar detalles:", err);
+        detailContainer.innerHTML = '<p style="color:red;">Error al cargar los detalles del pago.</p>';
+    }
+}
+
+
+const logoutBtn = document.getElementById('logout-btn');
+        if(logoutBtn) {
+            logoutBtn.addEventListener('click', async () => {
+                if (confirm('¿Estás seguro de que quieres cerrar sesión?')) {
+                    try {
+                        await fetch(`${BACKEND_URL}/logout.php`);
+                        window.location.href = 'login.html';
+                    } catch (err) {
+                        alert('No se pudo cerrar la sesión. Revisa tu conexión.');
+                    }
+                }
+            });
+        }
+
+    // Carga inicial
+    updateContent('chats');
+});
+
+function initStudioView() {
+    const chatListContainer = document.getElementById('studio-chat-list');
+    const messagesContainer = document.getElementById('studio-messages');
+    const questionInput = document.getElementById('studio-question-input');
+    const askBtn = document.getElementById('studio-ask-btn');
+    const newChatBtn = document.getElementById('new-chat-btn');
+
+    let currentChatId = null;
+    let isLoading = false;
+
+    // Función para renderizar la lista de chats en la barra lateral
+    async function loadAndRenderChats() {
+        try {
+            const response = await fetch(`${BACKEND_URL}/get_studio_chats.php`);
+            const chats = await response.json();
+            chatListContainer.innerHTML = chats.map(chat => `
+                <div class="studio-chat-item" data-chat-id="${chat.id}">
+                    ${chat.chat_title}
+                </div>
+            `).join('');
+            
+            // Añadir listeners a los items de la lista
+            chatListContainer.querySelectorAll('.studio-chat-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    const chatId = item.dataset.chatId;
+                    if (chatId !== currentChatId) {
+                        loadChatHistory(chatId);
+                    }
+                });
+            });
+
+            // Si hay un chat activo, marcarlo como tal
+            if (currentChatId) {
+                const activeItem = chatListContainer.querySelector(`.studio-chat-item[data-chat-id="${currentChatId}"]`);
+                if (activeItem) activeItem.classList.add('active');
+            }
+        } catch (err) {
+            console.error('Error al cargar la lista de chats:', err);
+            chatListContainer.innerHTML = '<p>Error al cargar chats.</p>';
+        }
+    }
+
+    // Función para cargar el historial de un chat seleccionado
+    async function loadChatHistory(chatId) {
+        currentChatId = chatId;
+        messagesContainer.innerHTML = '<p>Cargando historial...</p>';
+        
+        // Marcar el chat activo en la lista
+        chatListContainer.querySelectorAll('.studio-chat-item').forEach(item => item.classList.remove('active'));
+        const activeItem = chatListContainer.querySelector(`.studio-chat-item[data-chat-id="${chatId}"]`);
+        if (activeItem) activeItem.classList.add('active');
+
+        try {
+            const response = await fetch(`${BACKEND_URL}/get_studio_messages.php?chat_id=${chatId}`);
+            const messages = await response.json();
+            renderMessages(messages);
+        } catch (err) {
+            console.error('Error al cargar mensajes:', err);
+            messagesContainer.innerHTML = '<p>Error al cargar el historial.</p>';
+        }
+    }
+    
+    // Función para renderizar los mensajes en la pantalla
+    function renderMessages(messages) {
+        messagesContainer.innerHTML = messages.map(msg => createMessageHTML(msg.message_text, msg.is_from_user == 1)).join('');
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+
+    // Función para crear el HTML de un solo mensaje
+    function createMessageHTML(text, isUser) {
+    const content = marked.parse(text);
+
+    if (isUser) {
+        // Para el mensaje del usuario, creamos una burbuja simple.
+        return `
+            <div class="studio-message user">
+                ${content}
+            </div>
+        `;
+    } else {
+        // Para el mensaje de LYA, creamos una estructura de avatar + contenido.
+        return `
+            <div class="studio-message model">
+                <div class="studio-message-avatar">LYA</div>
+                <div class="studio-message-content">
+                    ${content}
+                </div>
+            </div>
+        `;
+    }
+}
+
+    // Función principal para manejar el envío de preguntas
+    async function handleAskQuestion() {
+        const question = questionInput.value.trim();
+        if (!question || isLoading) return;
+
+        isLoading = true;
+        askBtn.disabled = true;
+        questionInput.value = '';
+        questionInput.disabled = true;
+        
+        // Añade el mensaje del usuario a la UI al instante
+        messagesContainer.innerHTML += createMessageHTML(question, true);
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+        try {
+            const response = await fetch(`${BACKEND_URL}/consulta_gemini.php`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    question: question,
+                    chat_id: currentChatId 
+                })
+            });
+            const result = await response.json();
+
+            if (result.status === 'success') {
+                // Si era un chat nuevo, ahora tenemos un ID
+                if (!currentChatId) {
+                    currentChatId = result.chat_id;
+                    // Recargamos la lista de chats para que aparezca el nuevo
+                    loadAndRenderChats(); 
+                }
+                messagesContainer.innerHTML += createMessageHTML(result.answer, false);
+            } else {
+                throw new Error(result.message);
+            }
+
+        } catch (err) {
+            messagesContainer.innerHTML += `<div class="message received" style="background-color: #ffdddd; color: #d8000c;">Hubo un error: ${err.message}</div>`;
+        } finally {
+            isLoading = false;
+            askBtn.disabled = false;
+            questionInput.disabled = false;
+            questionInput.focus();
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+    }
+    
+    // Función para iniciar un nuevo chat
+    function startNewChat() {
+    currentChatId = null;
+    chatListContainer.querySelectorAll('.studio-chat-item').forEach(item => item.classList.remove('active'));
+    
+    // Restauramos el saludo centrado y dinámico
+    messagesContainer.innerHTML = `
+        <div id="studio-welcome-message">
+            <h2>¡Hola! Soy tu asistente de IA<br>¿Qué analizaremos hoy?</h2>
+        </div>
+    `;
+    questionInput.focus();
+}
+
+    // --- Event Listeners ---
+    askBtn.addEventListener('click', handleAskQuestion);
+    questionInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            handleAskQuestion();
+        }
+    });
+    
+    newChatBtn.addEventListener('click', startNewChat);
+
+    // --- Carga Inicial ---
+    loadAndRenderChats();
+    startNewChat();
+}
+
+
+
+</script>
+
+
+<div id="csv-import-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Importar Productos desde CSV</h3>
+            <button class="modal-close-btn">&times;</button>
+        </div>
+        <div class="csv-instructions">
+            <p>Asegúrate de que tu archivo CSV tenga las siguientes cabeceras en la primera fila:</p>
+            <code>sku,name,description,price,cost,category,stock,image_url</code>
+        </div>
+
+        <button type="button" id="download-template-btn" class="btn btn-secondary" style="margin-top: 15px; width: 100%;"><i class="fas fa-download"></i> Descargar Plantilla</button>
+
+        <form id="csv-upload-form">
+            <input type="file" name="csv_file" accept=".csv" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Importar Productos</button>
+            </div>
+        </form>
+        <div id="import-status"></div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+</body>
+</html>
